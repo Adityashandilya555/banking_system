@@ -36,6 +36,16 @@ window ends. New passwords need 12+ characters. **Log out** revokes the token on
 
 Other environment variables: `DB_URL`, `DB_USER`, `ADMIN_USER`, `CORS_ORIGIN`.
 
+## Deploy to Render
+`render.yaml` sets up a free Postgres database and one Docker web service. The `Dockerfile` builds the Angular app
+into the Spring Boot jar, so the site and the API share one address.
+1. Render dashboard: **New > Blueprint**, connect this GitHub repository.
+2. Enter an `ADMIN_PASSWORD` (12+ characters) when asked. `JWT_SECRET` is generated and the database is wired in.
+3. **Apply**. The first build takes several minutes; then sign in as `admin` at the service's `onrender.com` address.
+
+Free plan limits: the service sleeps after 15 idle minutes (the next request takes about a minute), and free databases
+expire after 30 days. The Ask CoreBank assistant isn't part of this deployment.
+
 ## Ask CoreBank assistant (optional)
 A read-only customer assistant at **/assistant**, built like the CrewAI Crop Advisory project: five CrewAI agents
 on `gpt-oss:120b` through the **Ollama Cloud API**, with facts coming from tools, not from the model.

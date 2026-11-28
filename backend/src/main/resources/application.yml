@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}   # Render and Railway set PORT
 spring:
   config:
     # local secrets: a git-ignored .env in the repo root (also read by docker compose); real deployments use env vars

@@ -30,6 +30,7 @@ const BARE = ['/', '/login', '/register']; // pages that bring their own layout
       </header>
     }
     <main [class.container]="!bare()"><router-outlet /></main>
+    <p class="demo-note">Demo project, not a real bank. Please don't enter real personal or financial details.</p>
   `
 })
 export class AppComponent {

@@ -195,3 +195,4 @@ button.account.selected { box-shadow: 0 0 0 3px var(--mist), 0 0 0 5px var(--ink
 @keyframes page-in { from { opacity: 0; translate: 0 8px; } }
 @keyframes rise { from { opacity: 0; translate: 0 40px; } }
 @keyframes note-in { from { opacity: 0; translate: 0 -6px; } }
+.demo-note { margin: 0; padding: 1.5rem 1rem 2rem; text-align: center; font-size: .8125rem; color: var(--soft); }
