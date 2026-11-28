@@ -29,7 +29,7 @@ npm start
 Flyway creates the schema on the backend's first start. It also creates the admin login **admin** with the password
 from `ADMIN_PASSWORD` in `.env`. The backend refuses to start without `JWT_SECRET` (32+ bytes), `ADMIN_PASSWORD`
 (12+ characters) and `DB_PASSWORD`; in production set them as environment variables instead of using `.env`.
-An existing admin still on the old `admin123` password is switched to `ADMIN_PASSWORD` at start-up.
+The admin's password always follows `ADMIN_PASSWORD`: to change it, edit `.env` and restart the backend.
 
 Sign-in allows 5 wrong passwords per username and 20 per IP address in 15 minutes, then answers 429 until the
 window ends. New passwords need 12+ characters. **Log out** revokes the token on the server (`POST /api/auth/logout`).

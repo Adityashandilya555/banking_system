@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Creates the bootstrap admin login on first start (credentials from app.admin.*, no defaults).
- * An admin still on the old public default password is moved to the configured one.
+ * The admin's password always follows ADMIN_PASSWORD: change it there and restart. This also moves an admin
+ * still on the old public default to the configured password.
  */
 @Component
 public class AdminSeeder implements CommandLineRunner {
@@ -33,10 +34,10 @@ public class AdminSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
         users.findByUsername(username).ifPresentOrElse(admin -> {
-            if (encoder.matches(OLD_DEFAULT, admin.getPasswordHash())) {
+            if (!encoder.matches(password, admin.getPasswordHash())) {
                 admin.setPasswordHash(encoder.encode(password));
                 users.save(admin);
-                log.warn("Admin '{}' still had the old default password; it now uses ADMIN_PASSWORD.", username);
+                log.warn("Admin '{}' password updated to match ADMIN_PASSWORD.", username);
             }
         }, () -> users.save(new AppUser(username, encoder.encode(password), Enums.Role.ADMIN, null)));
     }
