@@ -332,7 +332,7 @@ import { AuthService } from '../core/auth.service';
       .lede, .actions { animation: fade-up var(--slow) var(--ease-out) both; }
       .lede { animation-delay: 350ms; }
       .actions { animation-delay: 450ms; }
-      .line > span { animation: rise var(--slower) var(--ease-out) both; }
+      .line > span { animation: hero-rise var(--slower) var(--ease-out) both; }
       .line:nth-child(2) > span { animation-delay: 120ms; }
       .card-bal { animation: pop-in 900ms var(--pop) 300ms both, float 6s ease-in-out 1.2s infinite alternate; }
       .card-txn { animation: pop-in 900ms var(--pop) 500ms both, float 7s ease-in-out 1.4s infinite alternate-reverse; }
@@ -350,14 +350,8 @@ import { AuthService } from '../core/auth.service';
         .nav { animation: nav-settle linear both; animation-timeline: scroll(root); animation-range: 0 160px; }
       }
     }
-    @keyframes rise { from { transform: translateY(105%); } }
-    @keyframes fade-up { from { opacity: 0; translate: 0 32px; } }
-    @keyframes pop-in { from { opacity: 0; scale: .85; } }
-    @keyframes float { to { translate: 0 -14px; } }
-    @keyframes draw { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
-    @keyframes marquee { to { transform: translateX(-50%); } }
-    @keyframes spin { to { rotate: 360deg; } }
-    @keyframes nav-settle { to { padding-block: .75rem; background-color: rgba(20, 21, 28, .94); border-bottom-color: var(--line-dk); } }
+    /* Keyframes live in styles.css: Angular's production build renames a component's @keyframes but not the
+       animation rules inside @media/@supports above, so they would point at names that don't exist. */
   `
 })
 export class LandingComponent {

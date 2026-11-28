@@ -196,3 +196,13 @@ button.account.selected { box-shadow: 0 0 0 3px var(--mist), 0 0 0 5px var(--ink
 @keyframes rise { from { opacity: 0; translate: 0 40px; } }
 @keyframes note-in { from { opacity: 0; translate: 0 -6px; } }
 .demo-note { margin: 0; padding: 1.5rem 1rem 2rem; text-align: center; font-size: .8125rem; color: var(--soft); }
+
+/* Landing page motion (used inside the landing component's @media and @supports blocks; see the note there) */
+@keyframes hero-rise { from { transform: translateY(105%); } }
+@keyframes fade-up { from { opacity: 0; translate: 0 32px; } }
+@keyframes pop-in { from { opacity: 0; scale: .85; } }
+@keyframes float { to { translate: 0 -14px; } }
+@keyframes draw { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes nav-settle { to { padding-block: .75rem; background-color: rgba(20, 21, 28, .94); border-bottom-color: var(--line-dk); } }
