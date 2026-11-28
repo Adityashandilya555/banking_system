@@ -5,9 +5,8 @@ import { AuthService } from '../core/auth.service';
 import { errorMessage } from '../core/auth.interceptor';
 
 @Component({
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  template: `
+    imports: [FormsModule, RouterLink],
+    template: `
     <div class="auth">
       <aside class="auth-side">
         <a class="brand" routerLink="/"><span aria-hidden="true">◆</span>CoreBank</a>
@@ -26,7 +25,7 @@ import { errorMessage } from '../core/auth.interceptor';
         </div>
       </div>
     </div>
-  `,
+  `
 })
 export class LoginComponent {
   private auth = inject(AuthService);

@@ -1,12 +1,12 @@
 # CoreBank — Banking Account & Transaction System
 
-A simplified core-banking app built with **Java 17 / Spring Boot 3 / Spring Data JPA**, **Angular 18 / TypeScript**, and **PostgreSQL 16**.
+A simplified core-banking app built with **Java 17 / Spring Boot 4 / Spring Data JPA**, **Angular 21 / TypeScript**, and **PostgreSQL 16**.
 
 Customers can onboard, open savings or current accounts, withdraw and transfer (overdrafts are not allowed), and view mini or full statements. Admins can list customers and accounts, record cash deposits, freeze, unfreeze or close accounts, run the monthly interest job, and view the SQL reports.
 
 ## Prerequisites
 - JDK 17+ and Maven 3.9+ (or use your IDE)
-- Node 18.19+ / 20+ and npm
+- Node 20.19+ / 22.12+ / 24+ and npm (Angular 21)
 - Docker (for PostgreSQL), or a local PostgreSQL with database `bankdb` and user `bank`
 
 ## Run it

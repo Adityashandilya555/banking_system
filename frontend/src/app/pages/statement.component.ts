@@ -11,12 +11,11 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 // A sender writes the description on an incoming transfer. A cell starting with = + - @ tab or CR would run as a
 // spreadsheet formula when the CSV is opened (quoting doesn't stop it), so prefix it with ' to keep it as text.
-const textCell = (v: string | null) => (/^[=+\-@\t\r]/.test(v ?? '') ? `'${v}` : v ?? '');
+export const textCell = (v: string | null) => (/^[=+\-@\t\r]/.test(v ?? '') ? `'${v}` : v ?? '');
 
 @Component({
-  standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe, RouterLink, HumanizePipe],
-  template: `
+    imports: [FormsModule, CurrencyPipe, DatePipe, RouterLink, HumanizePipe],
+    template: `
     <a class="back" routerLink="/dashboard">← My accounts</a>
     <div class="page-head">
       <div>
@@ -54,7 +53,7 @@ const textCell = (v: string | null) => (/^[=+\-@\t\r]/.test(v ?? '') ? `'${v}` :
         </table>
       </section>
     }
-  `,
+  `
 })
 export class StatementComponent implements OnInit {
   private api = inject(BankApi);

@@ -14,9 +14,8 @@ const FAILURE: Record<string, string> = {
 };
 
 @Component({
-  standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe, HumanizePipe],
-  template: `
+    imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe, HumanizePipe],
+    template: `
     <div class="page-head">
       <div><h1>Admin console</h1><p>Manage customer accounts, run monthly interest and view reports.</p></div>
     </div>
@@ -207,7 +206,7 @@ const FAILURE: Record<string, string> = {
         </table>
       </section>
     }
-  `,
+  `
 })
 export class AdminComponent implements OnInit {
   private api = inject(BankApi);

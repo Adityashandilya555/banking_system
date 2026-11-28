@@ -11,9 +11,8 @@ type Mode = 'transfer' | 'withdraw';
 const PAST: Record<Mode, string> = { withdraw: 'Withdrew', transfer: 'Transferred' };
 
 @Component({
-  standalone: true,
-  imports: [FormsModule, CurrencyPipe, TitleCasePipe, HumanizePipe],
-  template: `
+    imports: [FormsModule, CurrencyPipe, TitleCasePipe, HumanizePipe],
+    template: `
     <div class="page-head">
       <div><h1>Move money</h1><p>Transfer to any CoreBank account number or withdraw cash. To pay cash in, visit a branch: our staff credit it to your account.</p></div>
     </div>
@@ -49,7 +48,7 @@ const PAST: Record<Mode, string> = { withdraw: 'Withdrew', transfer: 'Transferre
         </form>
       }
     </div>
-  `,
+  `
 })
 export class TransactComponent implements OnInit {
   private api = inject(BankApi);

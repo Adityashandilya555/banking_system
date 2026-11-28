@@ -7,9 +7,8 @@ import { errorMessage } from '../core/auth.interceptor';
 
 /** Ask CoreBank: a read-only assistant backed by the five-agent crew in agent/. Model text is shown as text, never as HTML. */
 @Component({
-  standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe],
-  template: `
+    imports: [FormsModule, DatePipe, DecimalPipe],
+    template: `
     <div class="page-head">
       <div>
         <h1>Assistant</h1>
@@ -77,7 +76,7 @@ import { errorMessage } from '../core/auth.interceptor';
       </div>
     </form>
   `,
-  styles: `
+    styles: `
     .chat, .ask { max-width: 760px; }
     .when { margin: 0 0 .35rem; color: var(--soft); font-size: .8125rem; }
     .q { display: inline-block; max-width: 100%; margin: 0 0 .75rem; padding: .75rem 1.1rem; border-radius: var(--r-md);
@@ -106,7 +105,7 @@ import { errorMessage } from '../core/auth.interceptor';
     .chips button { height: auto; min-height: 34px; padding: .45rem .9rem; text-align: left; white-space: normal; }
     .ask-row { display: flex; gap: .5rem; }
     .ask-row input { flex: 1; min-width: 0; }
-  `,
+  `
 })
 export class AssistantComponent implements OnInit {
   private api = inject(BankApi);

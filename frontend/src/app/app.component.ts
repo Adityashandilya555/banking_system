@@ -5,10 +5,9 @@ import { AuthService } from './core/auth.service';
 const BARE = ['/', '/login', '/register']; // pages that bring their own layout
 
 @Component({
-  selector: 'app-root',
-  standalone: true,
-  imports: [RouterOutlet, RouterLink],
-  template: `
+    selector: 'app-root',
+    imports: [RouterOutlet, RouterLink],
+    template: `
     @if (!bare()) {
       <header class="topbar">
         <a class="brand" routerLink="/"><span aria-hidden="true">◆</span>CoreBank</a>
@@ -31,7 +30,7 @@ const BARE = ['/', '/login', '/register']; // pages that bring their own layout
       </header>
     }
     <main [class.container]="!bare()"><router-outlet /></main>
-  `,
+  `
 })
 export class AppComponent {
   auth = inject(AuthService);

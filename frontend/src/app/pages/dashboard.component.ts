@@ -8,9 +8,8 @@ import { errorMessage } from '../core/auth.interceptor';
 import { HumanizePipe } from '../core/humanize.pipe';
 
 @Component({
-  standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, HumanizePipe],
-  template: `
+    imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, HumanizePipe],
+    template: `
     <div class="page-head">
       <div>
         <h1>My accounts</h1>
@@ -60,7 +59,7 @@ import { HumanizePipe } from '../core/humanize.pipe';
         </table>
       </section>
     }
-  `,
+  `
 })
 export class DashboardComponent implements OnInit {
   private api = inject(BankApi);

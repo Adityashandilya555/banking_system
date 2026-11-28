@@ -5,9 +5,8 @@ import { AuthService } from '../core/auth.service';
 // Visual language from the joinhandshake.com token extract: ink #14151c, lime #d3fb52,
 // lavender/cyan accents, pill buttons, 40px cards, 150/200/600/1000ms motion.
 @Component({
-  standalone: true,
-  imports: [RouterLink],
-  template: `
+    imports: [RouterLink],
+    template: `
     <header class="nav">
       <a class="logo" routerLink="/"><span class="mark" aria-hidden="true">◆</span>CoreBank</a>
       <nav class="links" aria-label="Sections">
@@ -149,7 +148,7 @@ import { AuthService } from '../core/auth.service';
       <span class="foot-links"><a routerLink="/login">Sign in</a><a routerLink="/register">Open an account</a></span>
     </footer>
   `,
-  styles: `
+    styles: `
     /* tokens live in styles.css :root */
     :host { display: block; background: var(--paper); color: var(--ink); font-size: 1.125rem; line-height: 1.4; }
     a { color: inherit; text-decoration: none; }
@@ -359,7 +358,7 @@ import { AuthService } from '../core/auth.service';
     @keyframes marquee { to { transform: translateX(-50%); } }
     @keyframes spin { to { rotate: 360deg; } }
     @keyframes nav-settle { to { padding-block: .75rem; background-color: rgba(20, 21, 28, .94); border-bottom-color: var(--line-dk); } }
-  `,
+  `
 })
 export class LandingComponent {
   auth = inject(AuthService);

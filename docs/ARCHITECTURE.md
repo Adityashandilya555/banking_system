@@ -2,7 +2,7 @@
 
 ## Overview
 ```
- Angular 18 SPA  ──(/api, JWT bearer)──▶  Spring Boot 3 REST API  ──JPA/JDBC──▶  PostgreSQL 16
+ Angular 21 SPA  ──(/api, JWT bearer)──▶  Spring Boot 4 REST API  ──JPA/JDBC──▶  PostgreSQL 16
  (dashboard, forms,                         controllers → services → repositories     (Flyway-managed schema,
   statement, admin)                         @Scheduled interest job                    CHECK constraints)
 ```
