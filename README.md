@@ -2,7 +2,7 @@
 
 A simplified core-banking app built with **Java 17 / Spring Boot 4 / Spring Data JPA**, **Angular 21 / TypeScript**, and **PostgreSQL 16**.
 
-Customers can onboard, open savings or current accounts, withdraw and transfer (overdrafts are not allowed), and view mini or full statements. Admins can list customers and accounts, record cash deposits, freeze, unfreeze or close accounts, run the monthly interest job, and view the SQL reports.
+Customers can onboard, open savings or current accounts, withdraw and transfer (overdrafts are not allowed), and view mini or full statements. Admins can list customers and accounts, create customers and open accounts for them, record cash deposits, freeze, unfreeze or close accounts, run the monthly interest job, and view the SQL reports.
 
 ## Prerequisites
 - JDK 17+ and Maven 3.9+ (or use your IDE)
@@ -72,7 +72,7 @@ The admin console's **Overview** tab shows bank KPIs (`/api/admin/reports/overvi
 
 ## Tests
 ```bash
-cd backend && mvn test     # 31 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
+cd backend && mvn test     # 32 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
 ```
 
 ## Demo script (≈5 min)

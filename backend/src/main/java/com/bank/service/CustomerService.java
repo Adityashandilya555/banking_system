@@ -23,7 +23,8 @@ public class CustomerService {
     public AppUser register(RegisterRequest r) {
         if (users.existsByUsername(r.username())) throw BusinessException.conflict("Username already taken");
         if (customers.existsByEmailIgnoreCase(r.email())) throw BusinessException.conflict("Email already registered");
-        Customer c = customers.save(new Customer(r.fullName().trim(), r.email().trim().toLowerCase(), r.phone()));
+        String phone = r.phone() == null || r.phone().isBlank() ? null : r.phone().trim(); // optional
+        Customer c = customers.save(new Customer(r.fullName().trim(), r.email().trim().toLowerCase(), phone));
         return users.save(new AppUser(r.username(), encoder.encode(r.password()), Enums.Role.CUSTOMER, c));
     }
 

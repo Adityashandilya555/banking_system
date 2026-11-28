@@ -207,4 +207,22 @@ class ApiSecurityTest {
         var p = new com.bank.security.BankPrincipal(1L, "same", "CUSTOMER", 1L);
         org.junit.jupiter.api.Assertions.assertNotEquals(jwt.issue(p), jwt.issue(p));   // same user, same second: still distinct
     }
+
+    @Test
+    void adminCanOnboardACustomerAndOpenTheirAccount() throws Exception {
+        String admin = adminToken(), u = UUID.randomUUID().toString().substring(0, 8);
+        String res = mvc.perform(post("/api/admin/customers").header("Authorization", "Bearer " + admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"fullName":"Branch %s","email":"%s@branch.com","phone":"","username":"branch%s","password":"temporary-pass-1"}
+                            """.formatted(u, u, u)))   // phone left blank: optional
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.phone").doesNotExist()).andReturn().getResponse().getContentAsString();
+        long id = om.readTree(res).get("id").asLong();
+        mvc.perform(post("/api/admin/customers/" + id + "/accounts").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"CURRENT\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.accountNumber").value(org.hamcrest.Matchers.startsWith("CA")));
+        String token = om.readTree(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"branch" + u + "\",\"password\":\"temporary-pass-1\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
+        mvc.perform(get("/api/accounts").header("Authorization", "Bearer " + token)).andExpect(jsonPath("$.length()").value(1));
+    }
 }

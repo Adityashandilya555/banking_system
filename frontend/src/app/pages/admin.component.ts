@@ -140,14 +140,37 @@ const FAILURE: Record<string, string> = {
     }
 
     @if (tab === 'customers') {
+      @if (onboarding) {
+        <section class="card narrow">
+          <div class="card-head"><h2>New customer</h2>
+            <button type="button" class="link" (click)="onboarding = false">Cancel</button></div>
+          <p class="muted">For a customer onboarded at a branch. Give them the username and temporary password to sign in.</p>
+          <form (ngSubmit)="onboard()" #of="ngForm">
+            <label>Full name <input name="on" [(ngModel)]="nc.fullName" required maxlength="120" /></label>
+            <label>Email <input name="oe" type="email" [(ngModel)]="nc.email" required email /></label>
+            <label><span>Phone <span class="hint">(optional)</span></span>
+              <input name="oph" type="tel" [(ngModel)]="nc.phone" pattern="^[0-9+\\- ]{7,20}$" /></label>
+            <label><span>Username <span class="hint">(3+ characters)</span></span>
+              <input name="ou" [(ngModel)]="nc.username" required minlength="3" autocomplete="off" /></label>
+            <label><span>Temporary password <span class="hint">(12+ characters)</span></span>
+              <input name="op" type="password" [(ngModel)]="nc.password" required minlength="12" autocomplete="new-password" /></label>
+            <button class="primary" [disabled]="of.invalid || busyOnboard">{{ busyOnboard ? 'Creating customer…' : 'Create customer' }}</button>
+          </form>
+        </section>
+      }
       <section class="card">
+        <div class="card-head"><h2>Customers</h2>
+          @if (!onboarding) { <button class="small" (click)="startOnboard()">New customer</button> }</div>
         <table>
-          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Customer since</th><th class="r">Accounts</th></tr></thead>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Customer since</th><th class="r">Accounts</th><th><span class="muted">Open account</span></th></tr></thead>
           <tbody>
             @for (c of customers; track c.id) {
               <tr><td>{{ c.id }}</td><td>{{ c.fullName }}</td><td>{{ c.email }}</td><td>{{ c.phone }}</td>
-                <td>{{ c.createdAt | date:'d MMM yyyy' }}</td><td class="r">{{ countFor(c.id) }}</td></tr>
-            } @empty { <tr><td colspan="6" class="muted">No customers yet. They appear here after signing up.</td></tr> }
+                <td>{{ c.createdAt | date:'d MMM yyyy' }}</td><td class="r">{{ countFor(c.id) }}</td>
+                <td><div class="row-actions">
+                  <button class="small" (click)="openFor(c, 'SAVINGS')">Savings</button><button class="small" (click)="openFor(c, 'CURRENT')">Current</button>
+                </div></td></tr>
+            } @empty { <tr><td colspan="7" class="muted">No customers yet. Create one here, or they appear after signing up.</td></tr> }
           </tbody>
         </table>
       </section>
@@ -223,6 +246,7 @@ export class AdminComponent implements OnInit {
   top: Record<string, unknown>[] = []; topN = 5; days = 30;
   interestRows: Record<string, unknown>[] = []; year = new Date().getFullYear();
   error = ''; msg = '';
+  onboarding = false; busyOnboard = false; nc = { fullName: '', email: '', phone: '', username: '', password: '' };
   depositFor: Account | null = null; depAmount: number | null = null; depNote = ''; busyDeposit = false;
 
   ngOnInit() { this.loadAll(); this.loadTop(); this.loadInterest(); this.loadOverview(); }
@@ -270,6 +294,21 @@ export class AdminComponent implements OnInit {
     this.error = ''; this.msg = '';
     this.api.setStatus(a.id, action).subscribe({
       next: u => { this.msg = `${u.accountNumber} is now ${u.status.toLowerCase()}.`; this.loadAll(); this.loadOverview(); },
+      error: e => (this.error = errorMessage(e)),
+    });
+  }
+  startOnboard() { this.onboarding = true; this.nc = { fullName: '', email: '', phone: '', username: '', password: '' }; this.error = ''; this.msg = ''; }
+  onboard() {
+    this.busyOnboard = true; this.error = ''; this.msg = '';
+    this.api.onboard(this.nc).subscribe({
+      next: c => { this.msg = `Created customer ${c.fullName}. They sign in as ${this.nc.username}.`; this.onboarding = false; this.busyOnboard = false; this.loadAll(); this.loadOverview(); },
+      error: e => { this.error = errorMessage(e); this.busyOnboard = false; },
+    });
+  }
+  openFor(c: Customer, type: 'SAVINGS' | 'CURRENT') {
+    this.error = ''; this.msg = '';
+    this.api.openAccountFor(c.id, type).subscribe({
+      next: a => { this.msg = `Opened ${type === 'SAVINGS' ? 'savings' : 'current'} account ${a.accountNumber} for ${c.fullName}.`; this.loadAll(); this.loadOverview(); },
       error: e => (this.error = errorMessage(e)),
     });
   }

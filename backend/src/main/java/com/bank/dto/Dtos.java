@@ -13,7 +13,7 @@ public final class Dtos {
     public record RegisterRequest(
             @NotBlank @Size(max = 120) String fullName,
             @NotBlank @Email String email,
-            @Pattern(regexp = "^[0-9+\\- ]{7,20}$", message = "invalid phone") String phone,
+            @Pattern(regexp = "^([0-9+\\- ]{7,20})?$", message = "invalid phone") String phone,
             @NotBlank @Size(min = 3, max = 60) String username,
             @NotBlank @Size(min = 12, max = 100, message = "must be at least 12 characters") String password) {}
     public record AuthResponse(String token, String username, String role, Long customerId) {}

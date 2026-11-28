@@ -22,6 +22,12 @@ export class BankApi {
 
   // admin
   customers() { return this.http.get<Customer[]>('/api/admin/customers'); }
+  onboard(body: { fullName: string; email: string; phone: string; username: string; password: string }) {
+    return this.http.post<Customer>('/api/admin/customers', body);
+  }
+  openAccountFor(customerId: number, type: 'SAVINGS' | 'CURRENT') {
+    return this.http.post<Account>(`/api/admin/customers/${customerId}/accounts`, { type });
+  }
   allAccounts() { return this.http.get<Account[]>('/api/admin/accounts'); }
   deposit(accountId: number, amount: number, description?: string) {
     return this.http.post<Txn>('/api/admin/deposits', { accountId, amount, description });
