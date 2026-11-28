@@ -15,7 +15,7 @@ public final class Dtos {
             @NotBlank @Email String email,
             @Pattern(regexp = "^[0-9+\\- ]{7,20}$", message = "invalid phone") String phone,
             @NotBlank @Size(min = 3, max = 60) String username,
-            @NotBlank @Size(min = 6, max = 100) String password) {}
+            @NotBlank @Size(min = 12, max = 100, message = "must be at least 12 characters") String password) {}
     public record AuthResponse(String token, String username, String role, Long customerId) {}
 
     // ---- accounts ----

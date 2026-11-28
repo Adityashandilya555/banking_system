@@ -160,7 +160,7 @@ const FAILURE: Record<string, string> = {
           <p class="sub">Interest runs automatically at 00:05 on the 1st of each month for the month before.
             Running it again is safe: each account is credited at most once per month.</p></div>
         <label><span>Month <span class="hint">(leave empty for last month)</span></span>
-          <input type="month" [(ngModel)]="period" placeholder="YYYY-MM" /></label>
+          <input type="month" [(ngModel)]="period" [max]="thisMonth" placeholder="YYYY-MM" /></label>
         <button class="primary" (click)="runInterest()">Run interest</button>
         @if (interestResult) {
           <p class="ok" role="status">
@@ -219,6 +219,7 @@ export class AdminComponent implements OnInit {
   agent: AgentStats | null = null; agentDown = false;
   accounts: Account[] = []; customers: Customer[] = []; filter = '';
   running: Record<string, unknown>[] | null = null; runningFor = '';
+  thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`; // no future months
   period = ''; interestResult: InterestRunResult | null = null;
   top: Record<string, unknown>[] = []; topN = 5; days = 30;
   interestRows: Record<string, unknown>[] = []; year = new Date().getFullYear();

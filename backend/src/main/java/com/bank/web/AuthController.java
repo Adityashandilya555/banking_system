@@ -5,10 +5,13 @@ import com.bank.dto.Dtos.*;
 import com.bank.repo.UserRepository;
 import com.bank.security.*;
 import com.bank.service.*;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import java.util.Optional;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -17,23 +20,39 @@ public class AuthController {
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final CustomerService customers;
+    private final LoginThrottle throttle;
+    private final String dummyHash; // compared when the username doesn't exist, so both paths take as long
 
-    public AuthController(UserRepository users, PasswordEncoder encoder, JwtService jwt, CustomerService customers) {
-        this.users = users; this.encoder = encoder; this.jwt = jwt; this.customers = customers;
+    static final int MAX_FAILS_PER_USER = 5, MAX_FAILS_PER_IP = 20, MAX_SIGNUPS_PER_IP = 20; // per 15 minutes
+
+    public AuthController(UserRepository users, PasswordEncoder encoder, JwtService jwt, CustomerService customers, LoginThrottle throttle) {
+        this.users = users; this.encoder = encoder; this.jwt = jwt; this.customers = customers; this.throttle = throttle;
+        this.dummyHash = encoder.encode(UUID.randomUUID().toString());
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest r) {
-        AppUser u = users.findByUsername(r.username())
-                .filter(x -> encoder.matches(r.password(), x.getPasswordHash()))
-                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
-        return respond(u);
+    public AuthResponse login(@Valid @RequestBody LoginRequest r, HttpServletRequest req) {
+        String ip = "ip:" + req.getRemoteAddr(), user = "user:" + r.username().trim().toLowerCase();
+        throttle.check(ip, MAX_FAILS_PER_IP);
+        throttle.check(user, MAX_FAILS_PER_USER);
+        Optional<AppUser> u = users.findByUsername(r.username());
+        boolean ok = encoder.matches(r.password(), u.map(AppUser::getPasswordHash).orElse(dummyHash)) && u.isPresent();
+        if (!ok) {
+            throttle.record(ip);
+            throttle.record(user);
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+        }
+        throttle.clear(user); // not the IP count: signing in to your own account mustn't reset an attacker's budget
+        return respond(u.get());
     }
 
-    /** Customer onboarding: creates the customer profile + login. */
+    /** Customer onboarding: creates the customer profile + login. Rate-limited per IP to slow account probing. */
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody RegisterRequest r) {
+    public AuthResponse register(@Valid @RequestBody RegisterRequest r, HttpServletRequest req) {
+        String ip = "signup-ip:" + req.getRemoteAddr();
+        throttle.check(ip, MAX_SIGNUPS_PER_IP);
+        throttle.record(ip);
         return respond(customers.register(r));
     }
 

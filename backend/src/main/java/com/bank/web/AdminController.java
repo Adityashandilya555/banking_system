@@ -5,7 +5,12 @@ import com.bank.dto.Dtos.*;
 import com.bank.service.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import com.bank.security.BankPrincipal;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import java.time.format.DateTimeParseException;
 import java.time.Year;
 import java.time.YearMonth;
 import java.util.List;
@@ -14,6 +19,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
+    private static final Logger log = LoggerFactory.getLogger(AdminController.class);
     private final CustomerService customers;
     private final AccountService accounts;
     private final InterestService interest;
@@ -64,11 +70,15 @@ public class AdminController {
         return TransactionDto.of(txns.deposit(r.accountId(), r.amount(), r.description()));
     }
 
-    /** Manually trigger the interest job, e.g. ?period=2026-10 (defaults to last month). */
+    /** Manually trigger the interest job, e.g. ?period=2026-10 (defaults to last month; future months are refused). */
     @PostMapping("/interest/run")
-    public InterestRunResult runInterest(@RequestParam(required = false) String period) {
-        YearMonth ym = period == null ? YearMonth.now().minusMonths(1) : YearMonth.parse(period);
-        return interest.runFor(ym);
+    public InterestRunResult runInterest(@AuthenticationPrincipal BankPrincipal p, @RequestParam(required = false) String period) {
+        YearMonth ym;
+        try { ym = period == null ? YearMonth.now().minusMonths(1) : YearMonth.parse(period); }
+        catch (DateTimeParseException e) { throw BusinessException.badRequest("period must look like 2026-10"); }
+        InterestRunResult r = interest.runFor(ym);
+        log.info("Interest run for {} by admin '{}': {} accounts, total {}", ym, p.username(), r.accountsCredited(), r.totalInterest());
+        return r;
     }
 
     @GetMapping("/reports/running-balance/{accountId}")

@@ -23,8 +23,8 @@ import { errorMessage } from '../core/auth.interceptor';
               <input name="ph" type="tel" [(ngModel)]="m.phone" pattern="^[0-9+\\- ]{7,20}$" autocomplete="tel" /></label>
             <label><span>Username <span class="hint">(3+ characters)</span></span>
               <input name="u" [(ngModel)]="m.username" required minlength="3" autocomplete="username" /></label>
-            <label><span>Password <span class="hint">(6+ characters)</span></span>
-              <input name="p" type="password" [(ngModel)]="m.password" required minlength="6" autocomplete="new-password" /></label>
+            <label><span>Password <span class="hint">(12+ characters)</span></span>
+              <input name="p" type="password" [(ngModel)]="m.password" required minlength="12" autocomplete="new-password" /></label>
             @if (error) { <p class="error" role="alert">{{ error }}</p> }
             <button class="primary" [disabled]="f.invalid || busy">{{ busy ? 'Creating profile…' : 'Create profile' }}</button>
           </form>

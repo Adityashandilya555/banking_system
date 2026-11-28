@@ -31,6 +31,9 @@ from `ADMIN_PASSWORD` in `.env`. The backend refuses to start without `JWT_SECRE
 (12+ characters) and `DB_PASSWORD`; in production set them as environment variables instead of using `.env`.
 An existing admin still on the old `admin123` password is switched to `ADMIN_PASSWORD` at start-up.
 
+Sign-in allows 5 wrong passwords per username and 20 per IP address in 15 minutes, then answers 429 until the
+window ends. New passwords need 12+ characters.
+
 Other environment variables: `DB_URL`, `DB_USER`, `ADMIN_USER`, `CORS_ORIGIN`.
 
 ## Ask CoreBank assistant (optional)
@@ -66,7 +69,7 @@ The admin console's **Overview** tab shows bank KPIs (`/api/admin/reports/overvi
 
 ## Tests
 ```bash
-cd backend && mvn test     # 24 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
+cd backend && mvn test     # 30 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
 ```
 
 ## Demo script (≈5 min)
@@ -76,7 +79,7 @@ cd backend && mvn test     # 24 tests, uses in-memory H2 in PostgreSQL mode — 
 4. **Transfer** ₹5,000 to Ravi's account number, then check the mini-statement and the full statement (date range, CSV export).
 5. Log in as **admin**:
    - **Accounts** tab: freeze Ravi's account, then show that a transfer to it now fails. Click **Ledger** to see the window-function running balance next to the stored `balance_after`.
-   - **Interest** tab: run it for last month, run it again to show nothing is credited twice, then see the ₹ amount in Asha's savings.
+   - **Interest** tab: run it for the current month, run it again to show nothing is credited twice, then see the ₹ amount in Asha's savings. Future months, and months before an account was opened, are never paid.
    - **Reports** tab: top-N accounts by volume and the monthly interest report.
    - Try **Close** on an account with a balance (rejected), then on one with ₹0 (succeeds).
 

@@ -29,7 +29,7 @@ class ApiSecurityTest {
     private String register() throws Exception {
         String u = UUID.randomUUID().toString().substring(0, 8);
         String body = """
-            {"fullName":"Api %s","email":"%s@api.com","phone":"9876543210","username":"api%s","password":"secret1"}
+            {"fullName":"Api %s","email":"%s@api.com","phone":"9876543210","username":"api%s","password":"secret-password-1"}
             """.formatted(u, u, u);
         String res = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -164,5 +164,35 @@ class ApiSecurityTest {
         adminToken();   // the configured password works
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
                 () -> new AdminSeeder(users, encoder, "admin", "admin123"));
+    }
+
+    @Test
+    void repeatedWrongPasswordsLockTheUsernameFor15Minutes() throws Exception {   // issue #4
+        String u = UUID.randomUUID().toString().substring(0, 8);
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
+                {"fullName":"Lock %s","email":"%s@lock.com","phone":"9876543210","username":"lock%s","password":"right-password-1"}
+                """.formatted(u, u, u))).andExpect(status().isCreated());
+        for (int i = 0; i < 5; i++)
+            mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"username\":\"lock" + u + "\",\"password\":\"wrong" + i + "\"}")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"lock" + u + "\",\"password\":\"right-password-1\"}"))
+                .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Too many attempts")));
+    }
+
+    @Test
+    void shortPasswordsAreRefusedAtSignUp() throws Exception {   // issue #4
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
+                {"fullName":"Short Pw","email":"short@pw.com","phone":"9876543210","username":"shortpw","password":"secret1"}
+                """)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void interestRunRefusesBadAndFuturePeriods() throws Exception {   // issue #7
+        String admin = adminToken();
+        mvc.perform(post("/api/admin/interest/run?period=not-a-month").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/admin/interest/run?period=" + java.time.YearMonth.now().plusMonths(1)).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("future")));
     }
 }

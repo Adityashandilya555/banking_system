@@ -49,21 +49,25 @@ public class TransactionService {
         return txns.save(new Transaction(a, TxnType.WITHDRAWAL, amount, ref("WDL"), null, orDefault(description, "Cash withdrawal")));
     }
 
+    /** One answer for a missing, frozen or closed recipient: other customers' account status isn't the caller's to learn. */
+    static final String RECIPIENT_PROBLEM = "This transfer can't be completed. Check the recipient's account number.";
+
     @Transactional
     public Transaction transfer(Long fromId, String toAccountNumber, BigDecimal amount, String description) {
         requirePositive(amount);
-        Account toLookup = accounts.findByAccountNumber(toAccountNumber)
-                .orElseThrow(() -> BusinessException.notFound("Destination account not found"));
-        if (toLookup.getId().equals(fromId)) throw BusinessException.badRequest("Cannot transfer to the same account");
+        Account toLookup = accounts.findByAccountNumber(toAccountNumber).orElse(null);
+        if (toLookup != null && toLookup.getId().equals(fromId)) throw BusinessException.badRequest("Cannot transfer to the same account");
 
         // lock in a stable order to avoid deadlocks
-        Account from, to;
-        if (fromId < toLookup.getId()) { from = lock(fromId); to = lock(toLookup.getId()); }
+        Account from, to = null;
+        if (toLookup == null) from = lock(fromId);
+        else if (fromId < toLookup.getId()) { from = lock(fromId); to = lock(toLookup.getId()); }
         else { to = lock(toLookup.getId()); from = lock(fromId); }
 
+        // the sender's own checks come first, so a short balance can't be used to probe whether a recipient exists
         requireActive(from);
-        requireActive(to);
         requireFunds(from, amount);
+        if (to == null || to.getStatus() != AccountStatus.ACTIVE) throw BusinessException.badRequest(RECIPIENT_PROBLEM);
 
         String reference = ref("TRF");
         String desc = orDefault(description, "Fund transfer");

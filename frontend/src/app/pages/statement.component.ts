@@ -9,6 +9,10 @@ import { HumanizePipe } from '../core/humanize.pipe';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
+// A sender writes the description on an incoming transfer. A cell starting with = + - @ tab or CR would run as a
+// spreadsheet formula when the CSV is opened (quoting doesn't stop it), so prefix it with ' to keep it as text.
+const textCell = (v: string | null) => (/^[=+\-@\t\r]/.test(v ?? '') ? `'${v}` : v ?? '');
+
 @Component({
   standalone: true,
   imports: [FormsModule, CurrencyPipe, DatePipe, RouterLink, HumanizePipe],
@@ -68,7 +72,7 @@ export class StatementComponent implements OnInit {
   exportCsv() {
     if (!this.st) return;
     const rows = [['date', 'reference', 'type', 'description', 'counterparty', 'amount', 'balance_after'],
-      ...this.st.transactions.map(t => [t.createdAt, t.reference, t.type, t.description, t.counterpartyAccount ?? '',
+      ...this.st.transactions.map(t => [t.createdAt, t.reference, t.type, textCell(t.description), t.counterpartyAccount ?? '',
         (this.debit(t) ? -t.amount : t.amount).toString(), t.balanceAfter.toString()])];
     const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');

@@ -131,6 +131,7 @@ class TransactionServiceTest {
         txns.deposit(savings.getId(), d("12000"), null);
         txns.deposit(current.getId(), d("12000"), null);
         YearMonth period = YearMonth.of(2001, 1); // unique period for this test
+        jdbc.update("update accounts set opened_at = '2000-01-01' where id in (?, ?)", savings.getId(), current.getId());
         interest.runFor(period);
         interest.runFor(period); // second run must not double-credit
         assertThat(bal(savings)).isEqualByComparingTo("12040.00");
@@ -175,5 +176,35 @@ class TransactionServiceTest {
         pool.shutdown();
         assertThat(ok).isEqualTo(10);
         assertThat(bal(savings)).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void interestIsNeverPaidForFutureMonthsOrBeforeAnAccountExisted() {   // issue #7
+        txns.deposit(savings.getId(), d("12000"), null);
+        assertThatThrownBy(() -> interest.runFor(YearMonth.now().plusMonths(1)))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("future");
+        interest.runFor(YearMonth.of(2001, 2));      // savings was opened today, long after that month
+        assertThat(bal(savings)).isEqualByComparingTo("12000");
+    }
+
+    @Test
+    void theDatabaseRefusesASecondCreditForTheSameMonth() {   // issue #7: concurrent runs
+        txns.deposit(savings.getId(), d("1200"), null);
+        String ref = "INT-209901-" + savings.getId();
+        txns.creditInterest(savings.getId(), d("4"), ref, "first run");
+        assertThatThrownBy(() -> txns.creditInterest(savings.getId(), d("4"), ref, "second run"))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(bal(savings)).isEqualByComparingTo("1204");
+    }
+
+    @Test
+    void missingAndFrozenRecipientsGetTheSameAnswer() {   // issue #4
+        txns.deposit(savings.getId(), d("100"), null);
+        String missing = catchThrowable(() -> txns.transfer(savings.getId(), "SB0000000000", d("1"), null)).getMessage();
+        accounts.changeStatus(current.getId(), AccountStatus.FROZEN);
+        String frozen = catchThrowable(() -> txns.transfer(savings.getId(), current.getAccountNumber(), d("1"), null)).getMessage();
+        assertThat(missing).isEqualTo(frozen).doesNotContain("FROZEN").doesNotContain(current.getAccountNumber());
+        // with too little money the sender's own error comes first, so it can't be used to probe recipients
+        assertThatThrownBy(() -> txns.transfer(savings.getId(), "SB0000000000", d("1000"), null)).hasMessageContaining("Insufficient");
     }
 }
