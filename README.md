@@ -4,6 +4,8 @@ A simplified core-banking app built with **Java 17 / Spring Boot 4 / Spring Data
 
 Customers can onboard, open savings or current accounts, withdraw and transfer (overdrafts are not allowed), and view mini or full statements. Admins can list customers and accounts, create customers and open accounts for them, record cash deposits, freeze, unfreeze or close accounts, run the monthly interest job, and view the SQL reports.
 
+**Live demo: [corebank-7p3h.onrender.com](https://corebank-7p3h.onrender.com/)** (Render free plan: after 15 idle minutes the first visit takes about a minute while the server wakes up).
+
 ## Prerequisites
 - JDK 17+ and Maven 3.9+ (or use your IDE)
 - Node 20.19+ / 22.12+ / 24+ and npm (Angular 21)
@@ -126,8 +128,3 @@ banking-system/
 ├── docs/ARCHITECTURE.md  Architecture note
 └── docker-compose.yml    PostgreSQL
 ```
-
-## Credits
-Structure is inspired by open-source Spring + Angular "Digital Banking" projects such as
-[ELMOUADDIBE/DigitalBanking_Spring_Angular](https://github.com/ELMOUADDIBE/DigitalBanking_Spring_Angular) and
-[MohamedAmineALLAF/digital-banking-spring-angular](https://github.com/MohamedAmineALLAF/digital-banking-spring-angular). The code here was written from scratch.
