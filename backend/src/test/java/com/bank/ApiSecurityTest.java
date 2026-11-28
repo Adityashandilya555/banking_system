@@ -24,6 +24,7 @@ class ApiSecurityTest {
     @Autowired UserRepository users;
     @Autowired PasswordEncoder encoder;
     @Autowired AdminSeeder seeder;
+    @Autowired JwtService jwt;
     static final String ADMIN_PASSWORD = "test-admin-password";
 
     private String register() throws Exception {
@@ -194,5 +195,16 @@ class ApiSecurityTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/admin/interest/run?period=" + java.time.YearMonth.now().plusMonths(1)).header("Authorization", "Bearer " + admin))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("future")));
+    }
+
+    @Test
+    void logoutEndsTheSessionOnTheServer() throws Exception {   // issue #9
+        String t = register();
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + t)).andExpect(status().isOk());
+        mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + t)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + t)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer not-a-token")).andExpect(status().isNoContent());
+        var p = new com.bank.security.BankPrincipal(1L, "same", "CUSTOMER", 1L);
+        org.junit.jupiter.api.Assertions.assertNotEquals(jwt.issue(p), jwt.issue(p));   // same user, same second: still distinct
     }
 }

@@ -32,7 +32,7 @@ from `ADMIN_PASSWORD` in `.env`. The backend refuses to start without `JWT_SECRE
 An existing admin still on the old `admin123` password is switched to `ADMIN_PASSWORD` at start-up.
 
 Sign-in allows 5 wrong passwords per username and 20 per IP address in 15 minutes, then answers 429 until the
-window ends. New passwords need 12+ characters.
+window ends. New passwords need 12+ characters. **Log out** revokes the token on the server (`POST /api/auth/logout`).
 
 Other environment variables: `DB_URL`, `DB_USER`, `ADMIN_USER`, `CORS_ORIGIN`.
 
@@ -51,6 +51,9 @@ on `gpt-oss:120b` through the **Ollama Cloud API**, with facts coming from tools
 It cannot move money. Every tool call uses the customer's own token, so the backend's ownership checks apply.
 Each customer's conversation is saved in `agent/history.db` (SQLite, git-ignored): the page reloads it, follow-ups use
 the last 3 turns of the past hour as context, and **Clear conversation** deletes it. Only that customer can read it.
+Turns older than 90 days are deleted automatically. Each customer can ask 10 questions an hour, one at a time, and
+at most 5 questions run or wait at once. Questions and the account data needed to answer them go to the external
+model provider (Ollama Cloud or Groq); the Assistant page says so.
 
 ```bash
 cd agent
@@ -62,14 +65,14 @@ cp .env.example .env        # add OLLAMA_API_KEY (https://ollama.com/settings/ke
 To use Groq's free tier instead of Ollama Cloud, set `LLM_PROVIDER=groq` and `GROQ_API_KEY` in `agent/.env`
 (same `gpt-oss-120b` model; its 8,000 tokens-a-minute limit makes answers slower).
 The Angular dev server proxies `/agent` to port 8095. The key stays in `agent/.env`. It is never logged and never
-sent to the browser. `GET /agent/health` says whether Ollama Cloud accepts it. An answer takes about 25 s.
+sent to the browser. `GET /agent/health` says whether the provider accepts it (checked at most every 5 minutes). An answer takes about 25 s.
 
 The admin console's **Overview** tab shows bank KPIs (`/api/admin/reports/overview`) and the assistant's usage
 (`/agent/stats`): questions answered, typical answer time, tokens per answer and failures. Question text is never stored.
 
 ## Tests
 ```bash
-cd backend && mvn test     # 30 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
+cd backend && mvn test     # 31 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
 ```
 
 ## Demo script (≈5 min)
@@ -86,7 +89,7 @@ cd backend && mvn test     # 30 tests, uses in-memory H2 in PostgreSQL mode — 
 ## API
 | Method | Path | Who |
 |---|---|---|
-| POST | `/api/auth/register`, `/api/auth/login` | public |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | public |
 | GET | `/api/me`, `/api/accounts`, `/api/accounts/{id}` | customer |
 | POST | `/api/accounts` `{type}` | customer |
 | GET | `/api/accounts/{id}/mini-statement?limit=10` | owner/admin |

@@ -14,7 +14,8 @@ import { errorMessage } from '../core/auth.interceptor';
       <div>
         <h1>Assistant</h1>
         <p>Ask about your accounts, transfers, interest or statements. Answers use your own account data and CoreBank's
-          rules. The assistant can't move money for you. Your conversation is saved so you can come back to it.</p>
+          rules. The assistant can't move money for you. Your question and the account details needed to answer it are sent
+          to an external AI provider to write the answer. Your conversation is saved for 90 days so you can come back to it.</p>
       </div>
       @if (turns.length && !busy) { <button class="small" (click)="clear()">Clear conversation</button> }
     </div>

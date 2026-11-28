@@ -16,7 +16,12 @@ export class AuthService {
   register(body: { fullName: string; email: string; phone: string; username: string; password: string }) {
     return this.http.post<Session>('/api/auth/register', body).pipe(tap(s => this.store(s)));
   }
-  logout() { sessionStorage.removeItem(KEY); this.session.set(null); }
+  /** Ends the session on the server too, so a copied token stops working; signs out locally whatever the reply. */
+  logout() {
+    const token = this.token();
+    if (token) this.http.post('/api/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } }).subscribe({ error: () => {} });
+    sessionStorage.removeItem(KEY); this.session.set(null);
+  }
   token() { return this.session()?.token ?? null; }
 
   private store(s: Session) { sessionStorage.setItem(KEY, JSON.stringify(s)); this.session.set(s); }

@@ -10,11 +10,16 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class JwtService {
     private final SecretKey key;
     private final long expiryMinutes;
+    // Signed-out tokens until they expire.
+    // ponytail: in memory, so a restart forgets them (they work again until expiry); use a DB table for that or for several instances
+    private final ConcurrentHashMap<String, Date> revoked = new ConcurrentHashMap<>();
 
     public JwtService(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiry-minutes}") long expiryMinutes) {
         // The old built-in default is public in git history: a token signed with it must never verify.
@@ -27,6 +32,7 @@ public class JwtService {
     public String issue(BankPrincipal p) {
         Instant now = Instant.now();
         var b = Jwts.builder()
+                .id(UUID.randomUUID().toString())   // unique per sign-in, so signing out one session never ends another
                 .subject(p.username())
                 .claim("uid", p.userId())
                 .claim("role", p.role())
@@ -37,9 +43,25 @@ public class JwtService {
     }
 
     public BankPrincipal parse(String token) {
-        Claims c = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+        if (revoked.containsKey(token)) throw new IllegalStateException("signed out");
+        Claims c = claims(token);
         Number cid = c.get("cid", Number.class);
         return new BankPrincipal(c.get("uid", Number.class).longValue(), c.getSubject(),
                 c.get("role", String.class), cid == null ? null : cid.longValue());
+    }
+
+    /** Sign-out: the token stops working now instead of when it expires. Invalid or expired tokens are ignored. */
+    public void revoke(String token) {
+        try {
+            revoked.put(token, claims(token).getExpiration());
+        } catch (Exception ignored) {
+            return;
+        }
+        Date now = new Date();
+        revoked.values().removeIf(exp -> exp.before(now)); // expired tokens fail anyway
+    }
+
+    private Claims claims(String token) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
     }
 }

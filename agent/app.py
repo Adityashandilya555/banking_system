@@ -4,7 +4,7 @@
 
 POST /agent/ask     a customer's question -> the crew's typed reply (customer token required); saved to history
 GET  /agent/history   the customer's own saved conversation;  DELETE /agent/history clears it
-GET  /agent/health  whether the model provider's key is present and accepted (the key itself is never returned)
+GET  /agent/health  whether the model provider's key is present and accepted (cached; the key itself is never returned)
 GET  /agent/stats   usage numbers for the admin dashboard (admin token required)
 
 Errors never use 401 for the assistant's own problems: the Angular app signs the user out on any 401, so 401 is
@@ -16,7 +16,7 @@ import re
 import statistics
 import threading
 import time
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -144,6 +144,37 @@ def log_run(outcome: str, seconds: float, calls: int = 0, tokens: int = 0) -> No
         fh.write(json.dumps(line) + "\n")
 
 
+ASK_LIMIT, ASK_WINDOW, MAX_WAITING = 10, 3600, 5  # questions per customer per hour; questions running or queued at once
+_asked: dict[int, deque] = defaultdict(deque)
+_in_flight: set[int] = set()
+_gate = threading.Lock()
+
+
+def admit(cid: int) -> None:
+    """Limits checked before any model call: one question at a time per customer, ASK_LIMIT an hour, and at most
+    MAX_WAITING customers queued for the crew, so one customer can't run up the bill or hold the assistant for everyone."""
+    # ponytail: in-memory and per process, like the crew lock; move to Redis if the agent runs as several processes
+    now = time.time()
+    with _gate:
+        recent = _asked[cid]
+        while recent and now - recent[0] > ASK_WINDOW:
+            recent.popleft()
+        if cid in _in_flight:
+            raise HTTPException(429, "Your previous question is still being answered. Wait for it to finish.")
+        if len(recent) >= ASK_LIMIT:
+            minutes = int((ASK_WINDOW - (now - recent[0])) // 60) + 1
+            raise HTTPException(429, f"You can ask {ASK_LIMIT} questions an hour. Try again in {minutes} minutes.")
+        if len(_in_flight) >= MAX_WAITING:
+            raise HTTPException(*MESSAGES["busy"])
+        recent.append(now)
+        _in_flight.add(cid)
+
+
+def release(cid: int) -> None:
+    with _gate:
+        _in_flight.discard(cid)
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
 
@@ -152,6 +183,14 @@ class AskRequest(BaseModel):
 def ask(body: AskRequest, authorization: str = Header(default="")):
     token = bearer(authorization)
     cid = customer_id(token)
+    admit(cid)  # before any model call, including the key re-check below
+    try:
+        return answer(token, cid, body.question)
+    finally:
+        release(cid)
+
+
+def answer(token: str, cid: int, question: str) -> dict:
     status = check_key()
     if not status["ok"]:
         status = check_key(force=True)  # the key may have been fixed since the last check
@@ -161,7 +200,7 @@ def ask(body: AskRequest, authorization: str = Header(default="")):
             raise HTTPException(code, message)
     t0 = time.perf_counter()
     try:
-        result = crew.ask(token, body.question, history.context(cid))  # context comes from our store, not the browser
+        result = crew.ask(token, question, history.context(cid))  # context comes from our store, not the browser
     except Exception as exc:
         kind = classify(exc)
         print(f"crew failed: {kind} ({type(exc).__name__})")
@@ -171,7 +210,7 @@ def ask(body: AskRequest, authorization: str = Header(default="")):
         code, message = MESSAGES[kind]
         raise HTTPException(code, message)
     log_run("ok", result["seconds"], result["model_calls"], result["tokens"])
-    history.add(cid, body.question, result)
+    history.add(cid, question, result)
     return result
 
 
@@ -186,8 +225,9 @@ def clear_history(authorization: str = Header(default="")):
 
 
 @app.get("/agent/health")
-def health(refresh: bool = False):
-    return {k: v for k, v in check_key(force=refresh).items() if k != "checked_at"}
+def health():
+    # cached: no caller can force a paid model call here (a failing key is re-checked on the next question anyway)
+    return {k: v for k, v in check_key().items() if k != "checked_at"}
 
 
 @app.get("/agent/stats")

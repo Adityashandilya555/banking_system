@@ -56,6 +56,13 @@ public class AuthController {
         return respond(customers.register(r));
     }
 
+    /** Ends the session on the server: the bearer token is rejected from now on. Always 204, even for a dead token. */
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (authorization != null && authorization.startsWith("Bearer ")) jwt.revoke(authorization.substring(7));
+    }
+
     private AuthResponse respond(AppUser u) {
         Long cid = u.getCustomer() == null ? null : u.getCustomer().getId();
         BankPrincipal p = new BankPrincipal(u.getId(), u.getUsername(), u.getRole().name(), cid);

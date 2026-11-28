@@ -2,10 +2,12 @@
 
 Each row is one finished question with the full answer the page shows. Rows are keyed by the customer id that the
 bank API returns for the caller's token, so a customer can only read or clear their own conversation.
+Turns older than RETENTION_DAYS are deleted, and the file is readable by its owner only.
 
     .venv/bin/python history.py     # self-check
 """
 import json
+import os
 import sqlite3
 import threading
 import time
@@ -14,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 DB = Path(__file__).resolve().parent / "history.db"  # git-ignored
+RETENTION_DAYS = 90  # saved answers hold balances and account numbers: keep them no longer than this
 CONTEXT_TURNS, CONTEXT_SECONDS = 3, 3600  # ponytail: follow-ups use the last 3 turns of the past hour; tune if chats run longer
 _lock = threading.Lock()
 
@@ -23,6 +26,9 @@ def _connect() -> sqlite3.Connection:
     con.execute("CREATE TABLE IF NOT EXISTS turns (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL, "
                 "at REAL NOT NULL, question TEXT NOT NULL, run TEXT NOT NULL)")
     con.execute("CREATE INDEX IF NOT EXISTS turns_customer ON turns (customer_id, id)")
+    with con:
+        con.execute("DELETE FROM turns WHERE at < ?", (time.time() - RETENTION_DAYS * 86400,))
+    os.chmod(DB, 0o600)
     return con
 
 
@@ -73,4 +79,8 @@ if __name__ == "__main__":
             con.execute("UPDATE turns SET at = at - 7200 WHERE customer_id = 1")
         assert context(1) == [] and len(recent(1)) == 5                                       # shown, not used as context
         assert clear(1) == 5 and recent(1) == [] and len(recent(2)) == 1                      # clears only customer 1
+        with closing(sqlite3.connect(DB)) as con, con:                                        # past the retention period
+            con.execute("UPDATE turns SET at = at - ? WHERE customer_id = 2", (RETENTION_DAYS * 86400 + 60,))
+        assert recent(2) == []                                                                # deleted (issue #9)
+        assert DB.stat().st_mode & 0o777 == 0o600                                             # owner-only file
     print("history.py self-check passed")
