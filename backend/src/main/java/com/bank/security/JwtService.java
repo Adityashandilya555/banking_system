@@ -17,7 +17,10 @@ public class JwtService {
     private final long expiryMinutes;
 
     public JwtService(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiry-minutes}") long expiryMinutes) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        // The old built-in default is public in git history: a token signed with it must never verify.
+        if (secret.startsWith("change-me-this-is-a-dev-only-secret"))
+            throw new IllegalStateException("JWT_SECRET is the old public default. Set a new random value of 32+ bytes.");
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)); // throws WeakKeyException under 32 bytes
         this.expiryMinutes = expiryMinutes;
     }
 

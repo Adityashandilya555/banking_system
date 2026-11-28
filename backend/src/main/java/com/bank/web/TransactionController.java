@@ -18,12 +18,7 @@ public class TransactionController {
         this.accounts = accounts; this.txns = txns;
     }
 
-    @PostMapping("/deposit")
-    @ResponseStatus(HttpStatus.CREATED)
-    public TransactionDto deposit(@AuthenticationPrincipal BankPrincipal p, @Valid @RequestBody AmountRequest r) {
-        AccessGuard.requireOwner(p, accounts.get(r.accountId()));
-        return TransactionDto.of(txns.deposit(r.accountId(), r.amount(), r.description()));
-    }
+    // Deposits are recorded by bank staff: POST /api/admin/deposits (AdminController).
 
     @PostMapping("/withdraw")
     @ResponseStatus(HttpStatus.CREATED)

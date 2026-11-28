@@ -25,4 +25,5 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public Enums.Role getRole() { return role; }
     public Customer getCustomer() { return customer; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 }

@@ -1,10 +1,13 @@
 server:
   port: 8080
 spring:
+  config:
+    # local secrets: a git-ignored .env in the repo root (also read by docker compose); real deployments use env vars
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/bankdb}
     username: ${DB_USER:bank}
-    password: ${DB_PASSWORD:bank}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -15,12 +18,12 @@ spring:
     enabled: true
 app:
   jwt:
-    secret: ${JWT_SECRET:change-me-this-is-a-dev-only-secret-key-of-at-least-32-bytes}
+    secret: ${JWT_SECRET}   # required, 32+ random bytes; no default
     expiry-minutes: 120
   interest:
     # 00:05 on the 1st of every month
     cron: "0 5 0 1 * *"
   admin:
     username: ${ADMIN_USER:admin}
-    password: ${ADMIN_PASSWORD:admin123}
+    password: ${ADMIN_PASSWORD}   # required, 12+ characters; no default
   cors-origin: ${CORS_ORIGIN:http://localhost:4200}

@@ -13,9 +13,6 @@ export class BankApi {
   statement(id: number, from: string, to: string) {
     return this.http.get<Statement>(`/api/accounts/${id}/statement`, { params: { from, to } });
   }
-  deposit(accountId: number, amount: number, description?: string) {
-    return this.http.post<Txn>('/api/transactions/deposit', { accountId, amount, description });
-  }
   withdraw(accountId: number, amount: number, description?: string) {
     return this.http.post<Txn>('/api/transactions/withdraw', { accountId, amount, description });
   }
@@ -26,6 +23,9 @@ export class BankApi {
   // admin
   customers() { return this.http.get<Customer[]>('/api/admin/customers'); }
   allAccounts() { return this.http.get<Account[]>('/api/admin/accounts'); }
+  deposit(accountId: number, amount: number, description?: string) {
+    return this.http.post<Txn>('/api/admin/deposits', { accountId, amount, description });
+  }
   setStatus(id: number, action: 'freeze' | 'unfreeze' | 'close') { return this.http.patch<Account>(`/api/admin/accounts/${id}/${action}`, {}); }
   runInterest(period?: string) {
     const params = period ? new HttpParams().set('period', period) : undefined;

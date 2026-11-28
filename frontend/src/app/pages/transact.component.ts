@@ -7,15 +7,15 @@ import { Account, Txn } from '../core/models';
 import { errorMessage } from '../core/auth.interceptor';
 import { HumanizePipe } from '../core/humanize.pipe';
 
-type Mode = 'deposit' | 'withdraw' | 'transfer';
-const PAST: Record<Mode, string> = { deposit: 'Deposited', withdraw: 'Withdrew', transfer: 'Transferred' };
+type Mode = 'transfer' | 'withdraw';
+const PAST: Record<Mode, string> = { withdraw: 'Withdrew', transfer: 'Transferred' };
 
 @Component({
   standalone: true,
   imports: [FormsModule, CurrencyPipe, TitleCasePipe, HumanizePipe],
   template: `
     <div class="page-head">
-      <div><h1>Move money</h1><p>Deposit into an account, withdraw from it, or transfer to any CoreBank account number.</p></div>
+      <div><h1>Move money</h1><p>Transfer to any CoreBank account number or withdraw cash. To pay cash in, visit a branch: our staff credit it to your account.</p></div>
     </div>
     <div class="tabs">
       @for (m of modes; track m) { <button [class.active]="mode === m" [attr.aria-pressed]="mode === m" (click)="setMode(m)">{{ m | humanize }}</button> }
@@ -53,8 +53,8 @@ const PAST: Record<Mode, string> = { deposit: 'Deposited', withdraw: 'Withdrew',
 })
 export class TransactComponent implements OnInit {
   private api = inject(BankApi);
-  modes: Mode[] = ['deposit', 'withdraw', 'transfer'];
-  mode: Mode = 'deposit';
+  modes: Mode[] = ['transfer', 'withdraw'];
+  mode: Mode = 'transfer';
   accounts: Account[] = [];
   accountId: number | null = null; toAccount = ''; amount: number | null = null; description = '';
   error = ''; busy = false; done: Txn | null = null; doneVerb = '';
@@ -70,15 +70,14 @@ export class TransactComponent implements OnInit {
   setMode(m: Mode) { this.mode = m; this.error = ''; this.done = null; }
   balance() { return Number(this.accounts.find(x => x.id === this.accountId)?.balance ?? 0); }
   overdraft() {
-    if (this.mode === 'deposit' || !this.amount) return false;
+    if (!this.amount) return false;
     return this.accounts.some(x => x.id === this.accountId) && this.amount > this.balance();
   }
   submit() {
     if (this.accountId == null || !this.amount) return;
     this.busy = true; this.error = ''; this.done = null;
     let call: Observable<Txn>;
-    if (this.mode === 'deposit') call = this.api.deposit(this.accountId, this.amount, this.description);
-    else if (this.mode === 'withdraw') call = this.api.withdraw(this.accountId, this.amount, this.description);
+    if (this.mode === 'withdraw') call = this.api.withdraw(this.accountId, this.amount, this.description);
     else call = this.api.transfer(this.accountId, this.toAccount.trim(), this.amount, this.description);
     call.subscribe({
       next: t => { this.done = t; this.doneVerb = PAST[this.mode]; this.busy = false; this.amount = null; this.description = ''; this.reload(); },

@@ -50,6 +50,7 @@ a:hover { text-decoration-color: var(--ink); }
 .card-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem; }
 .narrow { max-width: 560px; display: flex; flex-direction: column; gap: 1.25rem; }
 .narrow > button { align-self: flex-start; }
+.narrow > .card-head { margin-bottom: 0; }
 .empty { grid-column: 1 / -1; padding: 2.5rem; border: 1.5px dashed var(--soft-dk); border-radius: var(--r-md); color: var(--soft); text-align: center; }
 .row-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .inline { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }

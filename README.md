@@ -2,16 +2,19 @@
 
 A simplified core-banking app built with **Java 17 / Spring Boot 3 / Spring Data JPA**, **Angular 18 / TypeScript**, and **PostgreSQL 16**.
 
-Customers can onboard, open savings or current accounts, deposit, withdraw and transfer (overdrafts are not allowed), and view mini or full statements. Admins can list customers and accounts, freeze, unfreeze or close accounts, run the monthly interest job, and view the SQL reports.
+Customers can onboard, open savings or current accounts, withdraw and transfer (overdrafts are not allowed), and view mini or full statements. Admins can list customers and accounts, record cash deposits, freeze, unfreeze or close accounts, run the monthly interest job, and view the SQL reports.
 
 ## Prerequisites
 - JDK 17+ and Maven 3.9+ (or use your IDE)
 - Node 18.19+ / 20+ and npm
-- Docker (for PostgreSQL), or a local PostgreSQL with database `bankdb` and user/password `bank`/`bank`
+- Docker (for PostgreSQL), or a local PostgreSQL with database `bankdb` and user `bank`
 
 ## Run it
 ```bash
-# 1. Database
+# 0. Secrets: one git-ignored .env in the repo root, read by docker compose and the backend (no built-in defaults)
+printf 'JWT_SECRET=%s\nADMIN_PASSWORD=%s\nDB_PASSWORD=%s\n' "$(openssl rand -base64 48)" "$(openssl rand -base64 18)" "$(openssl rand -hex 16)" > .env
+
+# 1. Database (listens on 127.0.0.1 only)
 docker compose up -d
 
 # 2. Backend  → http://localhost:8080
@@ -23,9 +26,12 @@ cd frontend
 npm install
 npm start
 ```
-Flyway creates the schema on the backend's first start. It also creates the admin login **admin / admin123**; override it with the `ADMIN_USER` and `ADMIN_PASSWORD` environment variables.
+Flyway creates the schema on the backend's first start. It also creates the admin login **admin** with the password
+from `ADMIN_PASSWORD` in `.env`. The backend refuses to start without `JWT_SECRET` (32+ bytes), `ADMIN_PASSWORD`
+(12+ characters) and `DB_PASSWORD`; in production set them as environment variables instead of using `.env`.
+An existing admin still on the old `admin123` password is switched to `ADMIN_PASSWORD` at start-up.
 
-Other environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (32+ bytes in production), `CORS_ORIGIN`.
+Other environment variables: `DB_URL`, `DB_USER`, `ADMIN_USER`, `CORS_ORIGIN`.
 
 ## Ask CoreBank assistant (optional)
 A read-only customer assistant at **/assistant**, built like the CrewAI Crop Advisory project: five CrewAI agents
@@ -60,12 +66,12 @@ The admin console's **Overview** tab shows bank KPIs (`/api/admin/reports/overvi
 
 ## Tests
 ```bash
-cd backend && mvn test     # 20 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
+cd backend && mvn test     # 24 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
 ```
 
 ## Demo script (≈5 min)
 1. **Register** two customers (e.g. *Asha* and *Ravi*) via "Open an account".
-2. As Asha, **open** a Savings and a Current account, **deposit** ₹50,000 into Savings.
+2. As Asha, **open** a Savings and a Current account. As **admin**, open the Accounts tab and **Deposit** ₹50,000 into Asha's Savings (cash paid in at a branch: customers can't credit their own accounts).
 3. **Withdraw** ₹60,000 → the UI blocks it, and the API returns *Insufficient funds* (no overdraft).
 4. **Transfer** ₹5,000 to Ravi's account number, then check the mini-statement and the full statement (date range, CSV export).
 5. Log in as **admin**:
@@ -82,10 +88,11 @@ cd backend && mvn test     # 20 tests, uses in-memory H2 in PostgreSQL mode — 
 | POST | `/api/accounts` `{type}` | customer |
 | GET | `/api/accounts/{id}/mini-statement?limit=10` | owner/admin |
 | GET | `/api/accounts/{id}/statement?from=YYYY-MM-DD&to=YYYY-MM-DD` | owner/admin |
-| POST | `/api/transactions/deposit` · `/withdraw` `{accountId, amount, description?}` | owner/admin |
+| POST | `/api/transactions/withdraw` `{accountId, amount, description?}` | owner/admin |
 | POST | `/api/transactions/transfer` `{fromAccountId, toAccountNumber, amount, description?}` | owner/admin |
 | GET/POST | `/api/admin/customers`, `/api/admin/customers/{id}/accounts` | admin |
 | GET | `/api/admin/accounts` | admin |
+| POST | `/api/admin/deposits` `{accountId, amount, description?}` (cash paid in at a branch) | admin |
 | PATCH | `/api/admin/accounts/{id}/freeze` · `/unfreeze` · `/close` | admin |
 | POST | `/api/admin/interest/run?period=YYYY-MM` | admin |
 | GET | `/api/admin/reports/running-balance/{accountId}` · `/monthly-interest?year=` · `/top-accounts?n=&days=` · `/overview?days=` | admin |

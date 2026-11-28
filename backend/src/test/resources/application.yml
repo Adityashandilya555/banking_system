@@ -17,5 +17,5 @@ app:
     cron: "-"
   admin:
     username: admin
-    password: admin123
+    password: test-admin-password
   cors-origin: http://localhost:4200

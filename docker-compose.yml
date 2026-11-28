@@ -5,9 +5,9 @@ services:
     environment:
       POSTGRES_DB: bankdb
       POSTGRES_USER: bank
-      POSTGRES_PASSWORD: bank
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"   # this machine only, not the whole network
     volumes:
       - corebank-data:/var/lib/postgresql/data
     healthcheck:

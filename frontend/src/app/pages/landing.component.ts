@@ -390,7 +390,7 @@ export class LandingComponent {
   steps = [
     { title: 'Create your profile', body: 'Sign up with your name, email and a username. No paperwork and no branch visit.' },
     { title: 'Open an account', body: 'Choose Savings or Current, or open both. They sit side by side on one dashboard.' },
-    { title: 'Move money', body: 'Deposit, withdraw or transfer. Each payment appears on your statement straight away, with your new balance.' },
+    { title: 'Move money', body: 'Transfer or withdraw any time, and pay cash in at a branch. Each payment appears on your statement straight away, with your new balance.' },
   ];
 
   facts = [

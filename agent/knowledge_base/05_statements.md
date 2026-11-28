@@ -15,5 +15,5 @@ after it.
 Any statement can be downloaded as a CSV file that opens in a spreadsheet.
 
 ## Transaction types on a statement
-Deposit is cash paid in. Withdrawal is cash taken out. Transfer out and Transfer in are money sent or received,
+Deposit is cash paid in at a branch and credited by bank staff. Withdrawal is cash taken out. Transfer out and Transfer in are money sent or received,
 with the other account number shown. Interest is the monthly savings interest.

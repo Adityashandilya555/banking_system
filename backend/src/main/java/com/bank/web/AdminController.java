@@ -18,9 +18,11 @@ public class AdminController {
     private final AccountService accounts;
     private final InterestService interest;
     private final ReportService reports;
+    private final TransactionService txns;
 
-    public AdminController(CustomerService customers, AccountService accounts, InterestService interest, ReportService reports) {
-        this.customers = customers; this.accounts = accounts; this.interest = interest; this.reports = reports;
+    public AdminController(CustomerService customers, AccountService accounts, InterestService interest, ReportService reports,
+                           TransactionService txns) {
+        this.customers = customers; this.accounts = accounts; this.interest = interest; this.reports = reports; this.txns = txns;
     }
 
     @GetMapping("/customers")
@@ -54,6 +56,13 @@ public class AdminController {
 
     @PatchMapping("/accounts/{id}/close")
     public AccountDto close(@PathVariable Long id) { return AccountDto.of(accounts.changeStatus(id, AccountStatus.CLOSED)); }
+
+    /** Cash paid in at a branch. Staff only: customers can't credit their own accounts. */
+    @PostMapping("/deposits")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TransactionDto deposit(@Valid @RequestBody AmountRequest r) {
+        return TransactionDto.of(txns.deposit(r.accountId(), r.amount(), r.description()));
+    }
 
     /** Manually trigger the interest job, e.g. ?period=2026-10 (defaults to last month). */
     @PostMapping("/interest/run")

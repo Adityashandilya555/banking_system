@@ -85,6 +85,20 @@ const FAILURE: Record<string, string> = {
     }
 
     @if (tab === 'accounts') {
+      @if (depositFor; as d) {
+        <section class="card narrow">
+          <div class="card-head"><h2>Cash deposit into <span class="mono">{{ d.accountNumber }}</span></h2>
+            <button type="button" class="link" (click)="depositFor = null">Cancel</button></div>
+          <p class="muted">For cash {{ d.customerName }} paid in at a branch. It shows on their statement as a deposit.</p>
+          <form (ngSubmit)="deposit()" #df="ngForm">
+            <label>Amount
+              <span class="money"><span aria-hidden="true">₹</span><input name="damt" type="number" min="0.01" step="0.01" [(ngModel)]="depAmount" required inputmode="decimal" /></span>
+            </label>
+            <label><span>Note <span class="hint">(optional)</span></span><input name="ddesc" [(ngModel)]="depNote" maxlength="200" /></label>
+            <button class="primary" [disabled]="df.invalid || busyDeposit">Record deposit</button>
+          </form>
+        </section>
+      }
       <section class="card">
         <input class="search" type="search" placeholder="Filter by account number or customer name" aria-label="Filter accounts" [(ngModel)]="filter" />
         <table>
@@ -97,7 +111,7 @@ const FAILURE: Record<string, string> = {
                 <td><span class="status {{ a.status }}">{{ a.status | humanize }}</span></td>
                 <td>{{ a.openedAt | date:'d MMM yyyy' }}</td>
                 <td><div class="row-actions">
-                  @if (a.status === 'ACTIVE') { <button class="small" (click)="act(a, 'freeze')">Freeze</button> }
+                  @if (a.status === 'ACTIVE') { <button class="small" (click)="startDeposit(a)">Deposit</button><button class="small" (click)="act(a, 'freeze')">Freeze</button> }
                   @if (a.status === 'FROZEN') { <button class="small" (click)="act(a, 'unfreeze')">Unfreeze</button> }
                   @if (a.status !== 'CLOSED') { <button class="small danger" (click)="act(a, 'close')">Close</button> }
                   <button class="link" (click)="showRunning(a)">Ledger</button>
@@ -209,6 +223,7 @@ export class AdminComponent implements OnInit {
   top: Record<string, unknown>[] = []; topN = 5; days = 30;
   interestRows: Record<string, unknown>[] = []; year = new Date().getFullYear();
   error = ''; msg = '';
+  depositFor: Account | null = null; depAmount: number | null = null; depNote = ''; busyDeposit = false;
 
   ngOnInit() { this.loadAll(); this.loadTop(); this.loadInterest(); this.loadOverview(); }
 
@@ -256,6 +271,16 @@ export class AdminComponent implements OnInit {
     this.api.setStatus(a.id, action).subscribe({
       next: u => { this.msg = `${u.accountNumber} is now ${u.status.toLowerCase()}.`; this.loadAll(); this.loadOverview(); },
       error: e => (this.error = errorMessage(e)),
+    });
+  }
+  startDeposit(a: Account) { this.depositFor = a; this.depAmount = null; this.depNote = ''; this.error = ''; this.msg = ''; }
+  deposit() {
+    const a = this.depositFor;
+    if (!a || !this.depAmount) return;
+    this.busyDeposit = true; this.error = '';
+    this.api.deposit(a.id, this.depAmount, this.depNote || undefined).subscribe({
+      next: t => { this.msg = `Deposited ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(t.amount)} into ${a.accountNumber}. Reference ${t.reference}.`; this.depositFor = null; this.busyDeposit = false; this.loadAll(); this.loadOverview(); },
+      error: e => { this.error = errorMessage(e); this.busyDeposit = false; },
     });
   }
   showRunning(a: Account) { this.runningFor = a.accountNumber; this.api.runningBalance(a.id).subscribe(r => (this.running = r)); }

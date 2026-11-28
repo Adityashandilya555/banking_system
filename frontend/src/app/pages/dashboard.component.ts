@@ -55,7 +55,7 @@ import { HumanizePipe } from '../core/humanize.pipe';
                 <td class="r" [class.neg]="isDebit(t)" [class.pos]="!isDebit(t)">{{ isDebit(t) ? '−' : '+' }}{{ t.amount | currency:'INR' }}</td>
                 <td class="r">{{ t.balanceAfter | currency:'INR' }}</td>
               </tr>
-            } @empty { <tr><td colspan="5" class="muted">No transactions yet. Deposit money from Move money.</td></tr> }
+            } @empty { <tr><td colspan="5" class="muted">No transactions yet. Money paid in at a branch or sent to you appears here.</td></tr> }
           </tbody>
         </table>
       </section>

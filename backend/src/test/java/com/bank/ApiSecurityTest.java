@@ -3,7 +3,11 @@ package com.bank;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import com.bank.config.AdminSeeder;
+import com.bank.repo.UserRepository;
+import com.bank.security.JwtService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -17,6 +21,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ApiSecurityTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper om;
+    @Autowired UserRepository users;
+    @Autowired PasswordEncoder encoder;
+    @Autowired AdminSeeder seeder;
+    static final String ADMIN_PASSWORD = "test-admin-password";
 
     private String register() throws Exception {
         String u = UUID.randomUUID().toString().substring(0, 8);
@@ -50,7 +58,7 @@ class ApiSecurityTest {
     void customerCannotTouchSomeoneElsesAccount() throws Exception {
         String alice = register(), bob = register();
         long bobAcc = openAccount(bob);
-        mvc.perform(post("/api/transactions/deposit").header("Authorization", "Bearer " + alice)
+        mvc.perform(post("/api/transactions/withdraw").header("Authorization", "Bearer " + alice)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accountId\":" + bobAcc + ",\"amount\":10}"))
                 .andExpect(status().isForbidden());
     }
@@ -59,7 +67,7 @@ class ApiSecurityTest {
     void depositThenOverdraftReturns400() throws Exception {
         String t = register();
         long acc = openAccount(t);
-        mvc.perform(post("/api/transactions/deposit").header("Authorization", "Bearer " + t)
+        mvc.perform(post("/api/admin/deposits").header("Authorization", "Bearer " + adminToken())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accountId\":" + acc + ",\"amount\":100}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.balanceAfter").value(100));
         mvc.perform(post("/api/transactions/withdraw").header("Authorization", "Bearer " + t)
@@ -69,7 +77,7 @@ class ApiSecurityTest {
 
     private String adminToken() throws Exception {
         String res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
+                        .content("{\"username\":\"admin\",\"password\":\"" + ADMIN_PASSWORD + "\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return om.readTree(res).get("token").asText();
     }
@@ -85,7 +93,7 @@ class ApiSecurityTest {
         JsonNode before = overview(admin);   // the test database is shared, so compare before and after
         String t = register();
         long acc = openAccount(t);
-        mvc.perform(post("/api/transactions/deposit").header("Authorization", "Bearer " + t)
+        mvc.perform(post("/api/admin/deposits").header("Authorization", "Bearer " + admin)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accountId\":" + acc + ",\"amount\":100}")).andExpect(status().isCreated());
         mvc.perform(post("/api/transactions/withdraw").header("Authorization", "Bearer " + t)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accountId\":" + acc + ",\"amount\":40}")).andExpect(status().isCreated());
@@ -110,7 +118,7 @@ class ApiSecurityTest {
     void adminCanLoginAndFreezeAccount() throws Exception {
         long acc = openAccount(register());
         String res = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
+                        .content("{\"username\":\"admin\",\"password\":\"" + ADMIN_PASSWORD + "\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode n = om.readTree(res);
         String admin = n.get("token").asText();
@@ -120,5 +128,41 @@ class ApiSecurityTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/admin/reports/monthly-interest").header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void customersCannotDepositIntoTheirOwnAccounts() throws Exception {   // issue #3
+        String t = register();
+        long acc = openAccount(t);
+        mvc.perform(post("/api/admin/deposits").header("Authorization", "Bearer " + t)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"accountId\":" + acc + ",\"amount\":1000000}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/transactions/deposit").header("Authorization", "Bearer " + t)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"accountId\":" + acc + ",\"amount\":1000000}"))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(get("/api/accounts/" + acc).header("Authorization", "Bearer " + t))
+                .andExpect(jsonPath("$.balance").value(0));
+    }
+
+    @Test
+    void oldPublicJwtSecretIsRefused() {   // issue #1
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> new JwtService("change-me-this-is-a-dev-only-secret-key-of-at-least-32-bytes", 60));
+        org.junit.jupiter.api.Assertions.assertThrows(io.jsonwebtoken.security.WeakKeyException.class,
+                () -> new JwtService("too-short", 60));
+    }
+
+    @Test
+    void adminOnTheOldDefaultPasswordIsMovedToTheConfiguredOne() throws Exception {   // issue #2
+        var admin = users.findByUsername("admin").orElseThrow();
+        admin.setPasswordHash(encoder.encode("admin123"));
+        users.save(admin);
+        seeder.run();
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
+                .andExpect(status().isUnauthorized());
+        adminToken();   // the configured password works
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> new AdminSeeder(users, encoder, "admin", "admin123"));
     }
 }

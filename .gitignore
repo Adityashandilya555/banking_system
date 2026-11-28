@@ -8,6 +8,7 @@ frontend/.angular/
 .DS_Store
 
 # agent service
+.env
 agent/.env
 agent/.venv/
 agent/runs.jsonl
