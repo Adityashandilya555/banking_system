@@ -1,0 +1,20 @@
+backend/target/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# agent service
+agent/.env
+agent/.venv/
+agent/runs.jsonl
+agent/pip.log
+__pycache__/
+agent/history.db
+
+# old local snapshot
+banking-system.tar.gz
+.claude/

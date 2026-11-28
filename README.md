@@ -1,0 +1,110 @@
+# CoreBank — Banking Account & Transaction System
+
+A simplified core-banking app built with **Java 17 / Spring Boot 3 / Spring Data JPA**, **Angular 18 / TypeScript**, and **PostgreSQL 16**.
+
+Customers can onboard, open savings or current accounts, deposit, withdraw and transfer (overdrafts are not allowed), and view mini or full statements. Admins can list customers and accounts, freeze, unfreeze or close accounts, run the monthly interest job, and view the SQL reports.
+
+## Prerequisites
+- JDK 17+ and Maven 3.9+ (or use your IDE)
+- Node 18.19+ / 20+ and npm
+- Docker (for PostgreSQL), or a local PostgreSQL with database `bankdb` and user/password `bank`/`bank`
+
+## Run it
+```bash
+# 1. Database
+docker compose up -d
+
+# 2. Backend  → http://localhost:8080
+cd backend
+mvn spring-boot:run
+
+# 3. Frontend → http://localhost:4200  (proxies /api to :8080)
+cd frontend
+npm install
+npm start
+```
+Flyway creates the schema on the backend's first start. It also creates the admin login **admin / admin123**; override it with the `ADMIN_USER` and `ADMIN_PASSWORD` environment variables.
+
+Other environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (32+ bytes in production), `CORS_ORIGIN`.
+
+## Ask CoreBank assistant (optional)
+A read-only customer assistant at **/assistant**, built like the CrewAI Crop Advisory project: five CrewAI agents
+on `gpt-oss:120b` through the **Ollama Cloud API**, with facts coming from tools, not from the model.
+
+| Agent | Tool | Source of truth |
+|---|---|---|
+| Account Data Analyst | `my_accounts`, `account_activity` | the bank API, called with the customer's own token |
+| Banking Rules Specialist | `transfer_check`, `interest_projection` | `agent/rules.py`, the same checks as the backend (authoritative) |
+| Banking Policy Researcher | `search_bank_kb` | `agent/knowledge_base/*.md`, TF-IDF retrieval, cited as KB03-1 etc. |
+| Customer Advisor | none | writes the answer |
+| Answer Quality Reviewer | none | checks it and returns a typed `Reply` (Pydantic) |
+
+It cannot move money. Every tool call uses the customer's own token, so the backend's ownership checks apply.
+Each customer's conversation is saved in `agent/history.db` (SQLite, git-ignored): the page reloads it, follow-ups use
+the last 3 turns of the past hour as context, and **Clear conversation** deletes it. Only that customer can read it.
+
+```bash
+cd agent
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env        # add OLLAMA_API_KEY (https://ollama.com/settings/keys); set BANK_API if the backend is not on 8080
+.venv/bin/python rules.py   # self-check of the rules and the knowledge base
+.venv/bin/uvicorn app:app --port 8095
+```
+To use Groq's free tier instead of Ollama Cloud, set `LLM_PROVIDER=groq` and `GROQ_API_KEY` in `agent/.env`
+(same `gpt-oss-120b` model; its 8,000 tokens-a-minute limit makes answers slower).
+The Angular dev server proxies `/agent` to port 8095. The key stays in `agent/.env`. It is never logged and never
+sent to the browser. `GET /agent/health` says whether Ollama Cloud accepts it. An answer takes about 25 s.
+
+The admin console's **Overview** tab shows bank KPIs (`/api/admin/reports/overview`) and the assistant's usage
+(`/agent/stats`): questions answered, typical answer time, tokens per answer and failures. Question text is never stored.
+
+## Tests
+```bash
+cd backend && mvn test     # 20 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
+```
+
+## Demo script (≈5 min)
+1. **Register** two customers (e.g. *Asha* and *Ravi*) via "Open an account".
+2. As Asha, **open** a Savings and a Current account, **deposit** ₹50,000 into Savings.
+3. **Withdraw** ₹60,000 → the UI blocks it, and the API returns *Insufficient funds* (no overdraft).
+4. **Transfer** ₹5,000 to Ravi's account number, then check the mini-statement and the full statement (date range, CSV export).
+5. Log in as **admin**:
+   - **Accounts** tab: freeze Ravi's account, then show that a transfer to it now fails. Click **Ledger** to see the window-function running balance next to the stored `balance_after`.
+   - **Interest** tab: run it for last month, run it again to show nothing is credited twice, then see the ₹ amount in Asha's savings.
+   - **Reports** tab: top-N accounts by volume and the monthly interest report.
+   - Try **Close** on an account with a balance (rejected), then on one with ₹0 (succeeds).
+
+## API
+| Method | Path | Who |
+|---|---|---|
+| POST | `/api/auth/register`, `/api/auth/login` | public |
+| GET | `/api/me`, `/api/accounts`, `/api/accounts/{id}` | customer |
+| POST | `/api/accounts` `{type}` | customer |
+| GET | `/api/accounts/{id}/mini-statement?limit=10` | owner/admin |
+| GET | `/api/accounts/{id}/statement?from=YYYY-MM-DD&to=YYYY-MM-DD` | owner/admin |
+| POST | `/api/transactions/deposit` · `/withdraw` `{accountId, amount, description?}` | owner/admin |
+| POST | `/api/transactions/transfer` `{fromAccountId, toAccountNumber, amount, description?}` | owner/admin |
+| GET/POST | `/api/admin/customers`, `/api/admin/customers/{id}/accounts` | admin |
+| GET | `/api/admin/accounts` | admin |
+| PATCH | `/api/admin/accounts/{id}/freeze` · `/unfreeze` · `/close` | admin |
+| POST | `/api/admin/interest/run?period=YYYY-MM` | admin |
+| GET | `/api/admin/reports/running-balance/{accountId}` · `/monthly-interest?year=` · `/top-accounts?n=&days=` · `/overview?days=` | admin |
+| POST | `/agent/ask` `{question}` (agent service; the answer is saved to the customer's history) | customer |
+| GET/DELETE | `/agent/history` (agent service; the customer's own saved conversation) | customer |
+| GET | `/agent/health` · `/agent/stats?days=` (agent service) | public · admin |
+
+## Project layout
+```
+banking-system/
+├── backend/              Spring Boot API (Flyway migration in src/main/resources/db/migration)
+├── frontend/             Angular SPA (src/app/pages, src/app/core)
+├── agent/                Ask CoreBank: CrewAI crew + FastAPI service (Ollama Cloud)
+├── sql/reports.sql       Window-function reports, standalone
+├── docs/ARCHITECTURE.md  Architecture note
+└── docker-compose.yml    PostgreSQL
+```
+
+## Credits
+Structure is inspired by open-source Spring + Angular "Digital Banking" projects such as
+[ELMOUADDIBE/DigitalBanking_Spring_Angular](https://github.com/ELMOUADDIBE/DigitalBanking_Spring_Angular) and
+[MohamedAmineALLAF/digital-banking-spring-angular](https://github.com/MohamedAmineALLAF/digital-banking-spring-angular). The code here was written from scratch.
