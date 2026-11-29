@@ -50,6 +50,14 @@ class ApiSecurityTest {
     }
 
     @Test
+    void agentRouteReachesTheProxyAndSaysWhenNoAgentIsSetUp() throws Exception {
+        mvc.perform(post("/agent/ask").header("Authorization", "Bearer " + register())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"hello\"}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("The assistant is not set up on this server."));
+    }
+
+    @Test
     void customerCannotReachAdminEndpoints() throws Exception {
         mvc.perform(get("/api/admin/accounts").header("Authorization", "Bearer " + register()))
                 .andExpect(status().isForbidden());

@@ -9,7 +9,7 @@
         └──(/agent, same JWT)──▶  Ask CoreBank agent (Python, optional) ──▶ bank API with the customer's token
 ```
 Three tiers, stateless API, single database. The Angular dev server proxies `/api` to `:8080` and `/agent` to `:8095`,
-so there is no CORS in development. Secrets come from environment variables, or locally from a git-ignored `.env` in the
+so there is no CORS in development; in production the bank itself passes `/agent` to the agent service (`AGENT_URL`). Secrets come from environment variables, or locally from a git-ignored `.env` in the
 repo root that both docker compose and the backend read; there are no built-in defaults.
 
 ## Backend layers (`backend/src/main/java/com/bank`)
@@ -78,8 +78,8 @@ transfers are hidden from the model. Limits: one question at a time and 10 an ho
 90 days in an owner-only SQLite file.
 
 ## Testing
-32 backend tests (JUnit 5 + Spring Boot Test, H2 in PostgreSQL mode, with the same Flyway migrations):
-deposit, withdraw, overdraft rejection, exact-balance withdrawal, transfer legs, failed-transfer rollback, frozen and closed rules, DB-level CHECK, interest formula, idempotency and period rules, window-function vs. ledger consistency, statement opening/closing balances, concurrency, plus MockMvc tests for 401/403, ownership, staff-only deposits, staff onboarding, admin flows, sign-in limits, logout and secret handling.
+35 backend tests (JUnit 5 + Spring Boot Test, H2 in PostgreSQL mode, with the same Flyway migrations):
+deposit, withdraw, overdraft rejection, exact-balance withdrawal, transfer legs, failed-transfer rollback, frozen and closed rules, DB-level CHECK, interest formula, idempotency and period rules, window-function vs. ledger consistency, statement opening/closing balances, concurrency, plus MockMvc tests for 401/403, ownership, staff-only deposits, staff onboarding, admin flows, sign-in limits, logout, secret handling and the /agent pass-through.
 2 frontend tests (Karma + Jasmine) cover the CSV formula-injection guard. The agent has `assert`-based self-checks in `rules.py` and `history.py`.
 
 ## Possible extensions

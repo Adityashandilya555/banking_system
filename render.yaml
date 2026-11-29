@@ -1,4 +1,6 @@
-# Render Blueprint: New > Blueprint, pick this repository. Render asks for ADMIN_PASSWORD (12+ characters) once.
+# Render Blueprint: New > Blueprint, pick this repository. Render asks for ADMIN_PASSWORD (12+ characters) and
+# GROQ_API_KEY once. After both services exist, set AGENT_URL on corebank to the agent's URL (and BANK_API on the
+# agent to corebank's URL if yours differs).
 databases:
   - name: corebank-db
     plan: free               # free databases expire 30 days after creation
@@ -28,3 +30,23 @@ services:
         value: native        # client IP from Render's proxy, for the per-IP sign-in limits
       - key: JAVA_TOOL_OPTIONS
         value: -XX:MaxRAMPercentage=75 -XX:+UseSerialGC   # fits the free plan's 512 MB
+      - key: AGENT_URL
+        sync: false          # the agent service's URL, e.g. https://corebank-agent.onrender.com; /agent is passed to it
+
+  # Ask CoreBank assistant (agent/). Optional: without it the Assistant page says the assistant is not set up.
+  - type: web
+    name: corebank-agent
+    runtime: python
+    plan: free               # about 240 MB in use; history and usage stats reset when it restarts or sleeps
+    rootDir: agent
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.12"     # CrewAI does not support Render's default 3.14 yet
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false          # from https://console.groq.com/keys
+      - key: BANK_API
+        value: https://corebank-7p3h.onrender.com   # the bank's public URL (free services can't use the private network)

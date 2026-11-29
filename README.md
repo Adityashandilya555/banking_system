@@ -39,14 +39,18 @@ window ends. New passwords need 12+ characters. **Log out** revokes the token on
 Other environment variables: `DB_URL`, `DB_USER`, `ADMIN_USER`, `CORS_ORIGIN`.
 
 ## Deploy to Render
-`render.yaml` sets up a free Postgres database and one Docker web service. The `Dockerfile` builds the Angular app
-into the Spring Boot jar, so the site and the API share one address.
+`render.yaml` sets up a free Postgres database, the bank (one Docker web service) and the assistant (`corebank-agent`,
+a Python web service). The `Dockerfile` builds the Angular app into the Spring Boot jar, so the site and the API share
+one address, and the bank passes `/agent` on to the assistant.
 1. Render dashboard: **New > Blueprint**, connect this GitHub repository.
-2. Enter an `ADMIN_PASSWORD` (12+ characters) when asked. `JWT_SECRET` is generated and the database is wired in.
+2. Enter an `ADMIN_PASSWORD` (12+ characters) and a `GROQ_API_KEY` when asked. `JWT_SECRET` is generated and the
+   database is wired in.
 3. **Apply**. The first build takes several minutes; then sign in as `admin` at the service's `onrender.com` address.
+4. For the assistant: on **corebank > Environment** set `AGENT_URL` to the `corebank-agent` service's address, and on
+   **corebank-agent > Environment** check that `BANK_API` is the bank's address.
 
-Free plan limits: the service sleeps after 15 idle minutes (the next request takes about a minute), and free databases
-expire after 30 days. The Ask CoreBank assistant isn't part of this deployment.
+Free plan limits: services sleep after 15 idle minutes (the next request takes about a minute), free databases
+expire after 30 days, and the assistant's saved conversations and usage stats reset whenever it restarts or sleeps.
 
 ## Ask CoreBank assistant (optional)
 A read-only customer assistant at **/assistant**, built like the CrewAI Crop Advisory project: five CrewAI agents
@@ -84,7 +88,7 @@ The admin console's **Overview** tab shows bank KPIs (`/api/admin/reports/overvi
 
 ## Tests
 ```bash
-cd backend && mvn test     # 32 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
+cd backend && mvn test     # 35 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
 ```
 
 ## Demo script (≈5 min)
