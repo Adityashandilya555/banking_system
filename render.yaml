@@ -44,6 +44,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.12"     # CrewAI does not support Render's default 3.14 yet
+      - key: MALLOC_ARENA_MAX
+        value: "2"           # stops glibc giving each of CrewAI's threads its own memory pool, to stay under 512 MB
       - key: LLM_PROVIDER
         value: groq
       - key: GROQ_API_KEY

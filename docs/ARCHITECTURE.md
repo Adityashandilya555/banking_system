@@ -78,7 +78,7 @@ transfers are hidden from the model. Limits: one question at a time and 10 an ho
 90 days in an owner-only SQLite file.
 
 ## Testing
-35 backend tests (JUnit 5 + Spring Boot Test, H2 in PostgreSQL mode, with the same Flyway migrations):
+36 backend tests (JUnit 5 + Spring Boot Test, H2 in PostgreSQL mode, with the same Flyway migrations):
 deposit, withdraw, overdraft rejection, exact-balance withdrawal, transfer legs, failed-transfer rollback, frozen and closed rules, DB-level CHECK, interest formula, idempotency and period rules, window-function vs. ledger consistency, statement opening/closing balances, concurrency, plus MockMvc tests for 401/403, ownership, staff-only deposits, staff onboarding, admin flows, sign-in limits, logout, secret handling and the /agent pass-through.
 2 frontend tests (Karma + Jasmine) cover the CSV formula-injection guard. The agent has `assert`-based self-checks in `rules.py` and `history.py`.
 

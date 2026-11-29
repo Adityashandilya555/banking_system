@@ -27,6 +27,7 @@ public class AgentProxy {
     private final HttpClient http = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(10)).build();
     private final String agentUrl;
+    public static final String UNREACHABLE = "The assistant service is not reachable. It may be starting up; try again in a minute.";
 
     public AgentProxy(@Value("${app.agent-url:}") String agentUrl) { this.agentUrl = agentUrl.replaceAll("/+$", ""); }
 
@@ -42,11 +43,14 @@ public class AgentProxy {
         if (body != null) out.header("Content-Type", MediaType.APPLICATION_JSON_VALUE);
         try {
             HttpResponse<byte[]> r = http.send(out.build(), HttpResponse.BodyHandlers.ofByteArray());
+            // the agent always answers JSON; anything else is the host's own error page while the agent restarts or wakes
+            if (!r.headers().firstValue("Content-Type").orElse("").startsWith(MediaType.APPLICATION_JSON_VALUE))
+                return problem(502, UNREACHABLE);
             return ResponseEntity.status(r.statusCode()).contentType(MediaType.APPLICATION_JSON).body(r.body());
         } catch (HttpTimeoutException e) {
             return problem(504, "The assistant took too long to answer. Try again.");
         } catch (IOException e) {
-            return problem(502, "The assistant service is not reachable. It may be starting up; try again in a minute.");
+            return problem(502, UNREACHABLE);
         }
     }
 

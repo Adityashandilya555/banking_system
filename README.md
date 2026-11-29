@@ -88,7 +88,7 @@ The admin console's **Overview** tab shows bank KPIs (`/api/admin/reports/overvi
 
 ## Tests
 ```bash
-cd backend && mvn test     # 35 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
+cd backend && mvn test     # 36 tests, uses in-memory H2 in PostgreSQL mode — no DB needed
 ```
 
 ## Demo script (≈5 min)
