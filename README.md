@@ -136,3 +136,5 @@ banking-system/
 ├── docs/ARCHITECTURE.md  Architecture note
 └── docker-compose.yml    PostgreSQL
 ```
+to login to the admin account to work with demo
+<img width="328" height="184" alt="image" src="https://github.com/user-attachments/assets/baa7aae5-2512-4240-b215-d8c46d4f18cb" />
