@@ -9,6 +9,8 @@ A simplified core-banking app built with **Java 17 / Spring Boot 4 / Spring Data
 Customers can onboard, open savings or current accounts, withdraw and transfer (overdrafts are not allowed), and view mini or full statements. Admins can list customers and accounts, create customers and open accounts for them, record cash deposits, freeze, unfreeze or close accounts, run the monthly interest job, and view the SQL reports.
 
 **Live demo: [corebank-7p3h.onrender.com](https://corebank-7p3h.onrender.com/)** (Render free plan: after 15 idle minutes the first visit takes about a minute while the server wakes up).
+to login to the admin account to work with demo
+<img width="328" height="184" alt="image" src="https://github.com/user-attachments/assets/baa7aae5-2512-4240-b215-d8c46d4f18cb" />
 
 ## Prerequisites
 - JDK 17+ and Maven 3.9+ (or use your IDE)
@@ -136,5 +138,3 @@ banking-system/
 ├── docs/ARCHITECTURE.md  Architecture note
 └── docker-compose.yml    PostgreSQL
 ```
-to login to the admin account to work with demo
-<img width="328" height="184" alt="image" src="https://github.com/user-attachments/assets/baa7aae5-2512-4240-b215-d8c46d4f18cb" />
