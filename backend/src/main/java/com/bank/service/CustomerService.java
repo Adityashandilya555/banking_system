@@ -6,6 +6,7 @@ import com.bank.repo.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Service
@@ -21,6 +22,9 @@ public class CustomerService {
     /** Onboards a customer and creates their login in one transaction. */
     @Transactional
     public AppUser register(RegisterRequest r) {
+        // BCrypt reads at most 72 bytes and throws on more; accented letters and emoji take 2 to 4 bytes each
+        if (r.password().getBytes(StandardCharsets.UTF_8).length > 72)
+            throw BusinessException.badRequest("password: too long, use fewer accented letters or emoji (72 bytes at most)");
         if (users.existsByUsername(r.username())) throw BusinessException.conflict("Username already taken");
         if (customers.existsByEmailIgnoreCase(r.email())) throw BusinessException.conflict("Email already registered");
         String phone = r.phone() == null || r.phone().isBlank() ? null : r.phone().trim(); // optional

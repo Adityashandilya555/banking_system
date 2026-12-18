@@ -33,16 +33,15 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest r, HttpServletRequest req) {
         String ip = "ip:" + req.getRemoteAddr(), user = "user:" + r.username().trim().toLowerCase();
-        throttle.check(ip, MAX_FAILS_PER_IP);
-        throttle.check(user, MAX_FAILS_PER_USER);
+        // counted before the password is compared, so parallel guesses can't all pass the limit; a wrong one stays counted
+        throttle.acquire(ip, MAX_FAILS_PER_IP);
+        try { throttle.acquire(user, MAX_FAILS_PER_USER); }
+        catch (BusinessException e) { throttle.release(ip); throw e; }
         Optional<AppUser> u = users.findByUsername(r.username());
         boolean ok = encoder.matches(r.password(), u.map(AppUser::getPasswordHash).orElse(dummyHash)) && u.isPresent();
-        if (!ok) {
-            throttle.record(ip);
-            throttle.record(user);
-            throw new BusinessException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
-        }
-        throttle.clear(user); // not the IP count: signing in to your own account mustn't reset an attacker's budget
+        if (!ok) throw new BusinessException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+        throttle.clear(user);
+        throttle.release(ip); // only this attempt: signing in to your own account mustn't reset an attacker's budget
         return respond(u.get());
     }
 
@@ -51,8 +50,7 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest r, HttpServletRequest req) {
         String ip = "signup-ip:" + req.getRemoteAddr();
-        throttle.check(ip, MAX_SIGNUPS_PER_IP);
-        throttle.record(ip);
+        throttle.acquire(ip, MAX_SIGNUPS_PER_IP);
         return respond(customers.register(r));
     }
 

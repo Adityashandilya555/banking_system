@@ -38,7 +38,7 @@ from `ADMIN_PASSWORD` in `.env`. The backend refuses to start without `JWT_SECRE
 The admin's password always follows `ADMIN_PASSWORD`: to change it, edit `.env` and restart the backend.
 
 Sign-in allows 5 wrong passwords per username and 20 per IP address in 15 minutes, then answers 429 until the
-window ends. New passwords need 12+ characters. **Log out** revokes the token on the server (`POST /api/auth/logout`).
+window ends. New passwords need 12 to 72 characters (BCrypt's limit is 72 bytes). **Log out** revokes the token on the server (`POST /api/auth/logout`).
 
 Other environment variables: `DB_URL`, `DB_USER`, `ADMIN_USER`, `CORS_ORIGIN`.
 

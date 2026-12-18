@@ -12,7 +12,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import java.util.UUID;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import java.util.*;
+import java.util.concurrent.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -232,5 +235,53 @@ class ApiSecurityTest {
                         .content("{\"username\":\"branch" + u + "\",\"password\":\"temporary-pass-1\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
         mvc.perform(get("/api/accounts").header("Authorization", "Bearer " + token)).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    // the sign-in limits are per IP: these tests use their own addresses so they don't share 127.0.0.1's budget
+    private static RequestPostProcessor from(String ip) { return r -> { r.setRemoteAddr(ip); return r; }; }
+
+    private String signUpFrom(String ip) throws Exception {
+        String u = "ip" + UUID.randomUUID().toString().substring(0, 8);
+        mvc.perform(post("/api/auth/register").with(from(ip)).contentType(MediaType.APPLICATION_JSON).content("""
+                {"fullName":"Ip %s","email":"%s@ip.com","phone":"","username":"%s","password":"right-password-1"}
+                """.formatted(u, u, u))).andExpect(status().isCreated());
+        return u;
+    }
+
+    private int loginFrom(String ip, String username, String password) throws Exception {
+        return mvc.perform(post("/api/auth/login").with(from(ip)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}")).andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void parallelWrongPasswordsStillStopAtTheLimit() throws Exception {
+        String u = signUpFrom("10.0.1.1");
+        ExecutorService pool = Executors.newFixedThreadPool(15);
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<Integer>> tries = new ArrayList<>();
+        for (int i = 0; i < 15; i++) {
+            int k = i;
+            tries.add(pool.submit(() -> { go.await(); return loginFrom("10.0.1.1", u, "wrong" + k); }));
+        }
+        go.countDown();
+        Map<Integer, Integer> byStatus = new TreeMap<>();
+        for (Future<Integer> t : tries) byStatus.merge(t.get(), 1, Integer::sum);
+        pool.shutdown();
+        assertEquals(Map.of(401, 5, 429, 10), byStatus);   // only 5 passwords are ever compared
+    }
+
+    @Test
+    void correctPasswordsDontUseUpTheIpLimit() throws Exception {
+        String u = signUpFrom("10.0.1.2");
+        for (int i = 0; i < 25; i++) assertEquals(200, loginFrom("10.0.1.2", u, "right-password-1"));   // limit: 20 wrong
+    }
+
+    @Test
+    void passwordsOver72BytesAreRefusedWith400() throws Exception {
+        // BCrypt's limit; 30 emoji are 60 characters but 120 bytes
+        for (String pw : List.of("a".repeat(73), "\uD83D\uDE00".repeat(30)))
+            mvc.perform(post("/api/auth/register").with(from("10.0.1.3")).contentType(MediaType.APPLICATION_JSON).content("""
+                    {"fullName":"Long Pw","email":"long@pw.com","phone":"","username":"longpw","password":"%s"}
+                    """.formatted(pw))).andExpect(status().isBadRequest());
     }
 }
