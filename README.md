@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/9d3898b0-1865-48d8-8fb1-e932d69e33bd
+
 # CoreBank — Banking Account & Transaction System
 
 A simplified core-banking app built with **Java 17 / Spring Boot 4 / Spring Data JPA**, **Angular 21 / TypeScript**, and **PostgreSQL 16**.
